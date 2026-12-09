@@ -1,12 +1,14 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { QUALITY_TIERS } from "@/config/quality";
 import { ENGINE } from "@/config/world";
-import { FINE_POINTER_QUERY, REDUCED_MOTION_QUERY, readDeviceSignals } from "@/lib/quality/capabilities";
+import { links } from "@/data";
+import { FINE_POINTER_QUERY, readDeviceSignals } from "@/lib/quality/capabilities";
 import { guessTier } from "@/lib/quality/tier";
 import { useEnvStore, type EngineStatus } from "@/stores/env";
+import { useSettingsStore, type QualityOverride } from "@/stores/settings";
 import { CanvasErrorBoundary } from "./CanvasErrorBoundary";
 import { renderGate } from "./engine/renderGate";
 
@@ -14,20 +16,29 @@ const Experience = dynamic(() => import("./Experience"), { ssr: false });
 
 const MOUNTED: readonly EngineStatus[] = ["loading", "ready"];
 
-/** Picks the engine path after mount (docs/BLUEPRINT.md §D.3, §J.5, §L.3). */
-function detect() {
+/**
+ * Picks the engine path after mount (docs/BLUEPRINT.md §D.3, §J.5, §L.3). A manual Quality setting wins over the
+ * guess (and over Save-Data, since the visitor chose it), but cannot conjure WebGL2 where there is none.
+ */
+function detect(quality: QualityOverride) {
   const signals = readDeviceSignals();
   const guess = guessTier(signals);
-  const reducedMotion = window.matchMedia(REDUCED_MOTION_QUERY).matches;
   const finePointer = window.matchMedia(FINE_POINTER_QUERY).matches;
-  const base = { reducedMotion, finePointer, tier: guess.tier, tierReason: guess.reason };
+  const manual = quality !== "auto";
+  const tier = manual && signals.webgl2 ? quality : guess.tier;
+  const base = { finePointer, tier, tierReason: manual ? "chosen in Settings" : guess.reason };
 
-  if (guess.tier === "static") {
+  if (!signals.webgl2 || (!manual && tier === "static")) {
     useEnvStore.setState({ ...base, engine: "unsupported", engineNote: "This device cannot show the 3D view." });
     return;
   }
-  const dpr = Math.min(QUALITY_TIERS[guess.tier].dpr[1], window.devicePixelRatio || 1);
-  if (guess.deferEngine) {
+  if (tier === "static") {
+    renderGate.block("static");
+    useEnvStore.setState({ ...base, engine: "static", engineNote: "The 3D view is off. Turn it on in Settings." });
+    return;
+  }
+  const dpr = Math.min(QUALITY_TIERS[tier].dpr[1], window.devicePixelRatio || 1);
+  if (guess.deferEngine && !manual) {
     useEnvStore.setState({ ...base, dpr, engine: "deferred", engineNote: null });
     return;
   }
@@ -48,14 +59,18 @@ export function CanvasHost() {
   const engine = useEnvStore((s) => s.engine);
   const note = useEnvStore((s) => s.engineNote);
   const canvasKey = useEnvStore((s) => s.canvasKey);
+  const quality = useSettingsStore((s) => s.quality);
+  const firstRun = useRef(true);
 
+  // Runs on mount and whenever Quality changes; a change remounts the canvas (counts and antialias are fixed per mount).
   useEffect(() => {
-    detect();
-    const motion = window.matchMedia(REDUCED_MOTION_QUERY);
-    const onMotion = () => useEnvStore.setState({ reducedMotion: motion.matches });
-    motion.addEventListener("change", onMotion);
-    return () => motion.removeEventListener("change", onMotion);
-  }, []);
+    if (!firstRun.current) {
+      renderGate.reset();
+      useEnvStore.setState((s) => ({ canvasKey: s.canvasKey + 1 }));
+    }
+    firstRun.current = false;
+    detect(quality);
+  }, [quality]);
 
   // §J.5: no spinner forever. If the engine has not drawn by the deadline, stay static and offer a retry.
   useEffect(() => {
@@ -100,12 +115,22 @@ const ACTIONS: Partial<Record<EngineStatus, string>> = {
   error: "Retry 3D",
 };
 
-/** A short, readable status line with the one action that helps (§J.5). Nothing while all is well. */
+/** States that last for the visit and have no action: the visitor may dismiss them, since they cover content. */
+const DISMISSIBLE: readonly EngineStatus[] = ["unsupported", "static"];
+
+/**
+ * A short, readable status line with the one action that helps (§J.5). Nothing while all is well. It sits in the
+ * route map's gutter on desktop and above the scene bar (and under its sheet) on smaller screens.
+ */
 function EngineNotice({ engine, note }: { engine: EngineStatus; note: string | null }) {
+  const [dismissedFor, setDismissedFor] = useState<EngineStatus | null>(null);
   const action = ACTIONS[engine];
-  if (!note && !action) return null;
+  if ((!note && !action) || dismissedFor === engine) return null;
   return (
-    <div role="status" className="fixed bottom-4 left-4 z-10 max-w-[min(28rem,calc(100vw-2rem))] bg-void/82 px-4 py-3 text-sm text-dust">
+    <div
+      role="status"
+      className="fixed bottom-20 left-4 z-10 max-w-[min(28rem,calc(100vw-2rem))] border border-blue-giant/30 bg-void px-4 py-3 text-sm text-dust lg:bottom-4 lg:max-w-52"
+    >
       {note && <p>{note}</p>}
       {engine === "deferred" && <p>Data saver is on, so the 3D view waits for you.</p>}
       {action && (
@@ -115,6 +140,24 @@ function EngineNotice({ engine, note }: { engine: EngineStatus; note: string | n
           className="mt-1 min-h-11 text-corona underline decoration-transparent underline-offset-4 transition-colors hover:decoration-corona focus-visible:decoration-corona"
         >
           {action}
+        </button>
+      )}
+      {(engine === "unsupported" || engine === "static" || engine === "error") && (
+        <p className="mt-1">
+          For a plain one-page version, open the{" "}
+          <a href={links.quickView.href} className="text-corona underline underline-offset-4">
+            quick view
+          </a>
+          .
+        </p>
+      )}
+      {DISMISSIBLE.includes(engine) && (
+        <button
+          type="button"
+          onClick={() => setDismissedFor(engine)}
+          className="mt-1 min-h-11 text-starlight underline decoration-blue-giant underline-offset-4 hover:decoration-corona"
+        >
+          Dismiss
         </button>
       )}
     </div>

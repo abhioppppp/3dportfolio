@@ -7,7 +7,7 @@ Phase plan: `docs/BLUEPRINT.md` §Q. Approved decisions: `CLAUDE.md`.
 | 0. Decisions and content | Done 2026-12-09 (blueprint approved with changes) |
 | 1. Scaffold and data layer | **Done 2026-12-09** |
 | 2. 3D foundation spike | **Done in the lab 2026-12-09.** Real-device frame rates still to measure (your phone and laptop) |
-| 3. Quick View, semantic DOM, a11y, SEO | Not started (can run alongside Phase 2) |
+| 3. Quick View, semantic DOM, a11y, SEO | **Done 2026-12-09.** Screen-reader (NVDA) pass and one budget decision still need you |
 | 4 to 10 | Not started |
 
 ---
@@ -129,7 +129,7 @@ About 1 in 6 Vitest runs fails before any test runs: every file reports `TypeErr
 | Lenis (after hydration) | 6 KB | part of the route budget |
 | **Route `/` initial JS** | **177 KB** | **≤ 170 KB ✘** |
 
-**Decision needed (budget):** the Next 16.5 + React 19.3 framework chunks alone come to about 172 KB, before any of our code, so the 170 KB budget cannot be met as written. GSAP, ScrollTrigger and Lenis now load after hydration, which took the initial JS from 229 KB to 177 KB. I recommend **raising `JS_BUDGETS_KB.routeInitial` to 185 KB**, measured as "framework + 15 KB of islands". It is unchanged until you agree.
+**Budget (resolved 2026-12-09):** the Next 16.5 + React 19.3 framework chunks alone come to about 172 KB, before any of our code, so the 170 KB budget could not be met. GSAP, ScrollTrigger and Lenis now load after hydration, which took the initial JS from 229 KB to 177 KB. You approved raising `JS_BUDGETS_KB.routeInitial` to 185 KB.
 
 ### Differences from the blueprint
 
@@ -146,8 +146,74 @@ About 1 in 6 Vitest runs fails before any test runs: every file reports `TypeErr
 ### Still needed from you
 
 1. **Your hardware:** run `npm run build && npm run start`, open `http://localhost:3000/?debug=1` on your laptop and, on the same network, your phone. Check (a) the DevTools Performance panel shows the ticker as the only working loop, and (b) the console's `[engine] … fps drawn` line holds 60 on the laptop and ≥ 30 on the phone while scrolling.
-2. **The route JS budget** decision above.
+2. ~~The route JS budget decision above~~ (raised to 185 KB, 2026-12-09).
 
 ### Known issue (again)
 
 The Vitest "reading 'config'" failure hit twice in a row after this phase's file changes; deleting `node_modules/.vitest-cache` fixed it at once.
+
+---
+
+## Phase 3: Quick View, semantic DOM, accessibility and SEO (done 2026-12-09)
+
+### What exists now
+
+| Area | Files |
+|---|---|
+| Home page | `app/page.tsx`: one semantic section per MVP scene, in journey order, over the canvas. `components/sections/SceneSection.tsx` (section, plate, "Describe this scene") and `components/sections/scenes.tsx` (Arrival, Education, Experience + Leadership, Projects, Skills, Contact) |
+| Shared content | `components/content/blocks.tsx` and `primitives.tsx`: one set of blocks renders `/` and `/quick`, so both always say the same thing. `lib/content/format.ts` (day format, surface filter, the "code and demo are not public" note) |
+| Quick View | `app/quick/page.tsx`: every fact on one page, including the Quick-View-only content (school results, Wildlife Ecology, achievements, LeetCode with its date, interests). Imports no three.js, GSAP or Lenis. Prints as a black-on-white document with link URLs written out |
+| HUD | `components/layout/SiteHeader.tsx` (first Tab: "Quick view" on `/`, "3D view" on `/quick`; second Tab: "Skip to content"), `components/ui/JourneyNav.tsx` (desktop route map with `aria-current="location"`; small-screen scene bar with previous/next and a scene list), `components/ui/SettingsMenu.tsx` (Motion: system/reduced; 3D quality: Auto/High/Medium/Low/Off), `components/layout/SiteFooter.tsx` (credits) |
+| Focus and announcements | `lib/animation/scroll.ts` (`scrollToScene`: Lenis or native scroll, instant under reduced motion, then focus moves to the scene heading and the URL hash updates), `lib/a11y/announce.ts` (one polite live region in `app/layout.tsx`; explicit changes only) |
+| Reduced motion | `components/ui/MotionSync.tsx` combines the system setting with the Settings choice and writes `html[data-motion]`, which CSS, `gsap.matchMedia` and the engine all read. `stores/settings.ts` persists Settings in localStorage |
+| Scroll → camera | `lib/animation/journey.ts` now measures the real section positions on every ScrollTrigger refresh (this resolves the Phase 2 note about long content shifting flight timing). Scenes without camera keyframes hold the previous keyframe |
+| SEO | `lib/seo.ts` (pure builders), `app/layout.tsx` metadata (Open Graph and Twitter basics), ProfilePage + Person JSON-LD on `/`, `app/sitemap.ts`, `app/robots.ts`, `app/icon.svg` |
+| Errors | `app/not-found.tsx`, `app/error.tsx`, `app/global-error.tsx`: plain text and a way to the quick view |
+| Tests | Unit: 83 (adds journey measurement, formatting, SEO builders). E2E: 51 pass, 3 skipped by design (54 across desktop and mobile): axe on `/` (3D, reduced motion, no WebGL) and `/quick`, Tab order and skip link, route map and scene-bar jumps move focus, Settings (Reduced applies at once; Off removes the canvas and persists), `/quick` loads no 3D or GSAP code, resume PDF, robots, JSON-LD, 404 |
+
+### Exit criteria (§Q Phase 3)
+
+| Criterion | Result |
+|---|---|
+| Read everything and download the resume with WebGL disabled | Yes. Without WebGL, `/` shows every MVP section with a short notice and a link to the quick view; `/quick` never needs WebGL. The resume link downloads the 1-page PDF |
+| Zero axe violations | Yes, WCAG 2.0–2.2 A/AA tags, on `/` in all three modes and `/quick`, desktop and mobile. axe found one real problem on the way: the email link showed the address but was named "Email Abhinav Anand" (WCAG 2.5.3, label in name). Fixed |
+| Lighthouse on `/quick` | Accessibility **100**, SEO **100** (mobile and desktop). Best practices 96, because there was no favicon; `app/icon.svg` now fixes that. Performance 99 desktop, 82 mobile: simulated slow-4G total blocking time is 630 ms, almost all of it framework hydration. One-off run with `npx lighthouse@12` and Playwright's Chromium; nothing was added to the project |
+| Keyboard-only run | Automated: Tab order, skip link, route map, scene bar, Settings (Esc returns focus) and "Enter the universe" / "Back to the start". A full manual pass is still worth doing once Phase 4 adds the object buttons |
+| NVDA pass | **Not done.** It needs a person listening; please run it (steps below) |
+
+### Bundle sizes (gzip level 9, initial scripts in the prerendered HTML)
+
+| Page | Size | Budget |
+|---|---|---|
+| `/` | **182 KB** | ≤ 185 KB ✔ |
+| `/quick` | **174 KB** | ≤ 50 KB ✘ (see the decision below) |
+
+Two changes brought `/` under budget. First, a client island imported `headingId` from a module that also imports the scene data, so the scenes' text shipped to the browser; it now lives in `lib/content/ids.ts`. Second, `next/link` shipped on every page (3 KB) only because the root 404 page used it. Links between `/` and `/quick` are now plain links: Quick View should load as its own document, without the 3D app's state.
+
+**Decision needed (budget):** `JS_BUDGETS_KB.quickTotal` is 50 KB, but the Next + React runtime that every App Router page loads is about 173 KB. Quick View adds almost nothing on top of it: its own code is the copy-email button. A 50 KB page would mean serving `/quick` as hand-built static HTML outside the App Router. That is possible, but it duplicates the rendering path that keeps both pages saying the same thing. I recommend **setting `quickTotal` to 180 KB** (runtime plus 5 KB) and keeping the hard guarantee the e2e test already enforces: no three.js, GSAP or Lenis on `/quick`. It stays at 50 KB until you decide.
+
+### Differences from the blueprint
+
+- **HUD surfaces are opaque.** The header, the scene bar, its list, the Settings panel and the engine notice use solid `void`. At 95 % opacity, text scrolling underneath still showed through. Plates keep the 82 % scrim, because they sit over the 3D scene, not over text.
+- **The engine notice moved.** On desktop it sits under the route map in the left gutter; on small screens it sits above the scene bar and under its list. "This device cannot show the 3D view" and "The 3D view is off" can be dismissed, because they last the whole visit.
+- **"Describe this scene" is hidden until the scene's 3D region exists** (`builtRegions` in `lib/content/journey.ts`, empty until Phase 4), so it never describes objects that are not on screen yet.
+- **Settings has no Sound control yet.** It arrives with audio in Phase 8.
+- **Achievements, interests and the LeetCode line are in Quick View only for now.** On `/` they belong to the stretch scenes (Phase 7).
+- **No canonical URLs, sitemap entries, JSON-LD `url` or `og:url` until the domain is known.** The builders take the URL as a parameter and are tested with a fake one, so setting `seo.siteUrl` turns them all on. The Open Graph image (§M.3) is captured from the Arrival scene, so it comes in Phase 4.
+- **E2E runs on port 3210** (`E2E_PORT` overrides it). On 3000 Playwright would silently reuse whatever server is running there, and could test an old build. Reduced motion and no-WebGL are covered inside the specs, not as separate Playwright projects.
+- **Dependency added:** `@axe-core/playwright ~4.14.1` (dev only, pre-approved for this phase).
+
+### Fixed along the way
+
+- **Turning the 3D view off, or changing quality, was reported as a graphics-driver crash.** Unmounting the canvas makes three.js release its context on purpose, and the context-loss listener counted that as a loss. Two quality changes would have disabled the 3D view for the visit. The listener is now removed before the canvas unmounts, and losses only count while the engine is meant to run.
+
+### Still needed from you
+
+1. **The Quick View JS budget** decision above.
+2. **An NVDA pass** (about 10 minutes): with NVDA running in Firefox or Chrome, open `/`, press H to move through the headings and D through the landmarks, use the route map, change a Setting (you should hear it announced), then open `/quick` and read through it. Tell me anything that sounds wrong or confusing.
+3. **The domain** (still the only launch blocker).
+
+### Notes
+
+- Two old preview servers from earlier in this session may still be listening on ports 3000 and 3100 (`next start`, process ids 15924 and 6072). I wasn't allowed to stop them. Close them with `Stop-Process -Id 15924,6072`, or restart the computer. `npm run start` needs port 3000 free.
+- The Vitest "reading 'config'" failure came back during this phase: three failed runs in a row, then it passed without any change. The workaround is unchanged.

@@ -1,57 +1,44 @@
 import { CanvasHost } from "@/components/canvas/CanvasHost";
+import { MAIN_ID, QUICK_VIEW_LINK, SiteHeader } from "@/components/layout/SiteHeader";
+import { SiteFooter } from "@/components/layout/SiteFooter";
+import { SECTION_BY_SCENE } from "@/components/sections/scenes";
+import { SECTION_GUTTER } from "@/components/sections/SceneSection";
+import { JourneyNav } from "@/components/ui/JourneyNav";
+import { MotionSync } from "@/components/ui/MotionSync";
 import { ScrollIslands } from "@/components/ui/ScrollIslands";
-import { profile, scenes } from "@/data";
+import { SettingsMenu } from "@/components/ui/SettingsMenu";
 import { JOURNEY_ID } from "@/lib/animation/journey";
+import { journeyScenes } from "@/lib/content/journey";
+import { buildPersonJsonLd, jsonLdScript, knownSiteUrl } from "@/lib/seo";
+
+const personJsonLd = jsonLdScript(buildPersonJsonLd(knownSiteUrl()));
+const navScenes = journeyScenes.map((s) => ({ id: s.id, label: s.navLabel }));
 
 /**
- * Phase 2 spike page: the persistent canvas behind two journey sections (the scenes that have camera keyframes).
- * The real semantic sections, navigation and Quick View replace this in Phase 3.
+ * The universe (§B.0): one semantic section per MVP scene in journey order, over the persistent canvas. Every
+ * sentence here is real DOM, so the page reads, searches and navigates without the 3D view.
  */
 export default function HomePage() {
-  const mvpScenes = scenes.filter((s) => s.mvp);
-  const onPath = scenes.filter((s) => s.camera).sort((a, b) => a.order - b.order);
-
   return (
     <>
+      <MotionSync />
+      <SiteHeader alternate={QUICK_VIEW_LINK}>
+        <SettingsMenu />
+      </SiteHeader>
+      <JourneyNav scenes={navScenes} />
       <CanvasHost />
       <ScrollIslands />
-      <main id={JOURNEY_ID}>
-        {onPath.map((scene, i) => (
-          <section
-            key={scene.id}
-            id={scene.id}
-            aria-labelledby={`${scene.id}-heading`}
-            className="mx-auto flex max-w-5xl flex-col justify-start gap-8 px-6 pt-[18svh]"
-            style={{ minHeight: `${scene.scrollLength * 100}svh` }}
-          >
-            {i === 0 ? (
-              <>
-                <h1
-                  id={`${scene.id}-heading`}
-                  className="text-display font-light uppercase leading-none tracking-[var(--display-tracking)]"
-                >
-                  {profile.name}
-                </h1>
-                <p className="max-w-[68ch] text-lg text-dust">{profile.tagline}</p>
-                <nav aria-label="Sections in progress">
-                  <ol className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-blue-giant">
-                    {mvpScenes.map((s) => (
-                      <li key={s.id}>{s.navLabel}</li>
-                    ))}
-                  </ol>
-                </nav>
-              </>
-            ) : (
-              <>
-                <h2 id={`${scene.id}-heading`} className="text-3xl font-medium">
-                  {scene.heading}
-                </h2>
-                <p className="max-w-[68ch] text-dust">{scene.describeText}</p>
-              </>
-            )}
-          </section>
-        ))}
+      {/* `id` is the skip-link target; the journey trigger wraps the same element. */}
+      <main id={MAIN_ID} tabIndex={-1} className="outline-none">
+        <div id={JOURNEY_ID}>
+          {journeyScenes.map((scene) => {
+            const Section = SECTION_BY_SCENE[scene.id];
+            return Section ? <Section key={scene.id} scene={scene} /> : null;
+          })}
+        </div>
       </main>
+      <SiteFooter className={`${SECTION_GUTTER} pb-28 pt-8 lg:pb-10`} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: personJsonLd }} />
     </>
   );
 }

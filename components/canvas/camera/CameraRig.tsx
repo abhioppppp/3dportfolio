@@ -5,7 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import { MathUtils, PerspectiveCamera, Vector3 } from "three";
 import { CAMERA } from "@/config/world";
 import { cameraRig } from "@/lib/animation/cameraRig";
-import { scenes } from "@/data";
+import { keyframeScenes } from "@/lib/content/journey";
 import { blendFromPose, buildCameraPath, samplePose, verticalFov, type PoseSample } from "./path";
 
 const goal: PoseSample = { position: new Vector3(), target: new Vector3(), hFov: 60 };
@@ -28,7 +28,7 @@ function dampVector(current: Vector3, to: Vector3, lambda: number, dt: number): 
  * Under reduced motion (`cameraRig.snap`) it cuts straight to the goal.
  */
 export function CameraRig({ parallax }: { parallax: boolean }) {
-  const path = useMemo(() => buildCameraPath(scenes), []);
+  const path = useMemo(() => buildCameraPath(keyframeScenes), []);
   const state = useRef({ initialised: false, yaw: 0, pitch: 0 });
 
   useEffect(() => {

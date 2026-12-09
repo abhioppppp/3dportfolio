@@ -1139,7 +1139,7 @@ If wanted later: a cookieless, privacy-respecting tool (for example a self-hoste
 
 | Chunk | Budget |
 |---|---|
-| Route `/` initial JS (framework + DOM islands + GSAP + ScrollTrigger + Lenis) | ≤ 170 KB |
+| Route `/` initial JS (framework + DOM islands + GSAP + ScrollTrigger + Lenis) | ≤ 185 KB (raised from 170 on 2026-12-09: the framework alone is about 172 KB) |
 | `experience` chunk (three + R3F + used drei + Arrival region) | ≤ 300 KB |
 | Each later region chunk | ≤ 40 KB |
 | `postfx` chunk (polish) | ≤ 60 KB |

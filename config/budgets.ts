@@ -3,7 +3,8 @@
  * Sizes are compressed kilobytes.
  */
 export const JS_BUDGETS_KB = {
-  routeInitial: 170,
+  /** Raised from 170 on 2026-12-09 (owner): Next 16.5 + React 19.3 alone measure about 172 KB. */
+  routeInitial: 185,
   experienceChunk: 300,
   regionChunk: 40,
   postfxChunk: 60,
