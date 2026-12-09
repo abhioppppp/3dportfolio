@@ -1,0 +1,10 @@
+export { profile, links } from "./profile";
+export { education, schooling, certifications } from "./education";
+export { experience } from "./experience";
+export { leadership } from "./leadership";
+export { projects } from "./projects";
+export { skills, skillCategories } from "./skills";
+export { achievements, interests } from "./achievements";
+export { integrations } from "./integrations";
+export { scenes } from "./scenes";
+export { seo, resume, audio, credits } from "./site";

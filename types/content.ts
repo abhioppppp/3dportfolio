@@ -1,0 +1,316 @@
+/**
+ * Content schema. Every piece of site content lives in `data/*` and conforms to these types.
+ * See docs/BLUEPRINT.md §O.3. Provenance rules: docs/BLUEPRINT.md §C.3.
+ */
+
+/** Placeholder for a value the owner has not supplied yet. Launch is blocked while a required field is TBD. */
+export const TBD = "TBD" as const;
+export type Tbd = typeof TBD;
+
+/**
+ * Where a fact was verified.
+ * 1P / 2P: off-campus resumes. TnP: on-campus placement resume (provenance only, never published).
+ * SUM: the owner's written summary. user: the owner's explicit answers (approval of 2026-12-09).
+ */
+export type SourceTag = "1P" | "2P" | "TnP" | "SUM" | "user";
+
+/** "upcoming" = confirmed but not started (e.g. an accepted internship offer). */
+export type Status = "complete" | "in-progress" | "upcoming";
+
+/** "YYYY" or "YYYY-MM". */
+export type PartialDate = string;
+
+/** Which surfaces show a record. "universe" = the 3D route `/`, "quick" = Quick View `/quick`. */
+export type Surface = "universe" | "quick";
+
+export interface Sourced {
+  sources: SourceTag[];
+}
+
+export interface Dated {
+  start: PartialDate | Tbd;
+  /** null = ongoing ("Present"). */
+  end: PartialDate | null;
+  /** True when `end` is an expected date, e.g. a graduation year. */
+  endExpected?: boolean;
+  /** Shown instead of the date range when the exact months are not known yet, e.g. "Summer 2027". */
+  periodLabel?: string;
+  status: Status;
+}
+
+export interface Profile extends Sourced {
+  /** Rendered in capitals with CSS (`uppercase`), never typed in capitals, so screen readers say the name. */
+  name: string;
+  tagline: string;
+  /** Draft bio composed only of verified facts; needs the owner's sign-off before launch. */
+  bio: string;
+  bioApproved: boolean;
+  currentFocus: string;
+  location: string | Tbd;
+  email: string;
+  availability: string | Tbd;
+}
+
+export interface LinkItem {
+  label: string;
+  href: string | Tbd;
+  ariaLabel: string;
+  external: boolean;
+}
+
+export type LinkId = "github" | "linkedin" | "leetcode" | "email" | "quickView" | "resume";
+export type Links = Record<LinkId, LinkItem>;
+
+export interface EducationMilestone {
+  id: string;
+  label: string;
+  status: Status;
+}
+
+export interface Education extends Sourced, Dated {
+  id: string;
+  institution: string;
+  shortName: string;
+  programme: string;
+  mode: "campus" | "online";
+  grade?: string;
+  /** Date the grade was last true (it changes each semester). */
+  gradeAsOf?: PartialDate;
+  minors: { label: string; sources: SourceTag[] }[];
+  milestones: EducationMilestone[];
+  notes: string[];
+  surfaces: Surface[];
+}
+
+export interface Schooling extends Sourced {
+  id: string;
+  level: string;
+  board: string;
+  year: string;
+  score: string;
+  /** Decision T-23: Quick View only, without school names. */
+  surfaces: Surface[];
+}
+
+export interface Certification extends Sourced {
+  id: string;
+  title: string;
+  platform?: string;
+  issuer?: string;
+  score: string;
+  distinction?: string;
+  surfaces: Surface[];
+}
+
+export type VisualArchetype =
+  | "observation-station"
+  | "modular-lattice"
+  | "agent-hub"
+  | "beacon"
+  | "router-world"
+  | "binary-system"
+  | "gas-giant"
+  | "convergent-tracks"
+  | "trading-post"
+  | "terrain-world";
+
+/** 3D presentation parameters. Tuned in Phase 4; content never lives here. */
+export interface Visual {
+  archetype: VisualArchetype;
+  seed: number;
+  /** Three colours from the stellar scale (config/tokens.ts). */
+  palette?: [string, string, string];
+  params: Record<string, number>;
+}
+
+export interface Experience extends Sourced, Dated {
+  id: string;
+  org: string;
+  shortOrg: string;
+  role: string;
+  bullets: string[];
+  /** Skill ids (data/skills.ts). */
+  tech: string[];
+  relatedIds: string[];
+  visual: Visual;
+  surfaces: Surface[];
+}
+
+export interface Leadership extends Sourced, Dated {
+  id: string;
+  role: string;
+  organisation: string;
+  summary: string;
+  /** Decision T-18: shown in the MVP (Experience scene panel + Quick View) and in Scene 7. */
+  surfaces: Surface[];
+}
+
+export interface ProjectLinks {
+  repo?: string;
+  demo?: string;
+  caseStudy?: string;
+}
+
+export interface Project extends Sourced {
+  id: string;
+  title: string;
+  subtitle?: string;
+  /** "YYYY-MM" */
+  date: PartialDate;
+  status: Status;
+  /** Only when a source states it. */
+  role?: string;
+  summary: string;
+  bullets: string[];
+  /** Skill ids (data/skills.ts). */
+  tech: string[];
+  links: ProjectLinks;
+  /** Set when code, demos or screenshots must not be published (e.g. internship work). */
+  publicArtifacts: "allowed" | "none";
+  featured: boolean;
+  /** Galaxy placement order: 1 = nearest the core (most recent). */
+  order: number;
+  relatedIds: string[];
+  visual: Visual;
+  surfaces: Surface[];
+}
+
+export type SkillCategoryId =
+  | "languages"
+  | "frontend"
+  | "backend"
+  | "databases"
+  | "ai-ml"
+  | "data"
+  | "tools-infra";
+
+export interface SkillCategory {
+  id: SkillCategoryId;
+  label: string;
+  order: number;
+}
+
+/** Usage counts and constellation links are derived from projects/experience, never typed in. */
+export interface Skill extends Sourced {
+  id: string;
+  label: string;
+  categoryId: SkillCategoryId;
+  aliases: string[];
+}
+
+export interface Achievement extends Sourced {
+  id: string;
+  title: string;
+  detail?: string;
+  kind: "academic" | "service" | "competitive";
+  surfaces: Surface[];
+}
+
+export interface Interest extends Sourced {
+  id: string;
+  label: string;
+  description: string;
+  surfaces: Surface[];
+}
+
+export interface GithubIntegration {
+  username: string;
+  profileUrl: string;
+  /** "owner/repo". Chosen by the owner (decision T-15). */
+  featuredRepos: string[];
+  fields: ("description" | "language" | "topics" | "updatedAt" | "homepage" | "stars")[];
+  showStars: boolean;
+}
+
+export interface LeetcodeIntegration {
+  username: string;
+  profileUrl: string;
+  solved: number;
+  /** "YYYY-MM-DD" */
+  asOf: string;
+  byDifficulty?: { easy: number; medium: number; hard: number };
+  contest?: { rating: number; attended: number };
+  badges?: string[];
+}
+
+export interface Integrations {
+  github: GithubIntegration;
+  leetcode: LeetcodeIntegration;
+}
+
+export type SceneId =
+  | "arrival"
+  | "origin"
+  | "education"
+  | "experience"
+  | "projects"
+  | "skills"
+  | "achievements"
+  | "beyond"
+  | "contact";
+
+export type ContentKey =
+  | "profile"
+  | "links"
+  | "education"
+  | "certifications"
+  | "experience"
+  | "leadership"
+  | "projects"
+  | "skills"
+  | "achievements"
+  | "interests"
+  | "integrations"
+  | "resume";
+
+export type StellarClass = "O" | "B" | "A" | "F" | "G" | "K" | "M";
+
+export interface Scene {
+  id: SceneId;
+  order: number;
+  navLabel: string;
+  heading: string;
+  copy: Record<string, string>;
+  /** Section height in viewport heights (drives scroll length). */
+  scrollLength: number;
+  mvp: boolean;
+  /** Content blocks the scene's DOM panel renders, in order. */
+  content: ContentKey[];
+  keyLightClass: StellarClass | "mixed";
+  /** Short text description of the visual, for the "Describe this scene" disclosure. */
+  describeText: string;
+  // Camera keyframes, reduced-motion stills, budgets and audio cues are added in Phases 2 and 4.
+}
+
+export interface Seo {
+  siteUrl: string | Tbd;
+  title: string;
+  quickTitle: string;
+  description: string;
+  ogImageAlt: string;
+  jsonLd: { sameAs: string[]; alumniOf: string[] };
+}
+
+export interface ResumeDownload {
+  label: string;
+  href: string;
+  variant: "1-page" | "2-page";
+  updatedAt: string;
+}
+
+export interface ResumeData {
+  /** Empty until the owner supplies a PDF without the phone number (decision T-05). */
+  downloads: ResumeDownload[];
+}
+
+export interface AudioSettings {
+  defaultEnabled: boolean;
+  masterVolume: number;
+}
+
+export interface Credit {
+  asset: string;
+  author: string;
+  sourceUrl: string;
+  licence: string;
+}

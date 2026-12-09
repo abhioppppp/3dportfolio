@@ -1,0 +1,33 @@
+# dependencies
+/node_modules
+
+# next.js
+/.next/
+/out/
+/build
+next-env.d.ts
+*.tsbuildinfo
+
+# testing
+/coverage
+/playwright-report/
+/test-results/
+/blob-report/
+/playwright/.cache/
+
+# env files (GITHUB_TOKEN etc. stay local / in the host's settings)
+.env*
+!.env.example
+
+# private source material: resumes contain phone number, DOB, photo.
+# Kept out of version control so a future public push cannot leak them.
+/resumes/
+
+# local Claude settings
+.claude/settings.local.json
+
+# misc
+.DS_Store
+Thumbs.db
+*.log
+/.dist/

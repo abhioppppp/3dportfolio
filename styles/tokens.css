@@ -1,0 +1,58 @@
+/* Generated from config/tokens.ts by `npm run tokens`. Do not edit by hand. */
+
+@theme {
+  --color-void: #04060c;
+  --color-starlight: #eef1f8;
+  --color-dust: #9099ad;
+  --color-corona: #ffd2a1;
+  --color-blue-giant: #aabfff;
+  --color-flare: #ff9a7a;
+  --color-rosin: #e8b65c;
+  --color-pernambuco: #8e3b2f;
+  --color-spruce: #f3e2c2;
+  --color-star-o: #9bb0ff;
+  --color-star-b: #aabfff;
+  --color-star-a: #cad7ff;
+  --color-star-f: #f8f7ff;
+  --color-star-g: #fff4ea;
+  --color-star-k: #ffd2a1;
+  --color-star-m: #ffcc6f;
+
+  --spacing: 0.25rem;
+
+  --text-sm: 0.8rem;
+  --text-base: 1.0625rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.563rem;
+  --text-2xl: 1.953rem;
+  --text-3xl: 2.441rem;
+  --text-4xl: 3.052rem;
+  --text-display: clamp(3.5rem, 1rem + 8vw, 9rem);
+
+  --breakpoint-sm: 22.5rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+  --breakpoint-xl: 90rem;
+
+  --ease-micro: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --ease-ui: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --ease-focus: cubic-bezier(0.645, 0.045, 0.355, 1);
+  --ease-release: cubic-bezier(0.645, 0.045, 0.355, 1);
+  --ease-intro: cubic-bezier(0.455, 0.03, 0.515, 0.955);
+  --ease-region-fade: cubic-bezier(0.445, 0.05, 0.55, 0.95);
+}
+
+@theme inline {
+  --font-sans: var(--font-geologica), ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+  --scrim-opacity: 0.82;
+  --display-tracking: 0.08em;
+  --duration-micro: 150ms;
+  --duration-ui: 250ms;
+  --duration-focus: 1200ms;
+  --duration-release: 800ms;
+  --duration-intro: 6000ms;
+  --duration-region-fade: 600ms;
+}
