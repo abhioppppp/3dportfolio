@@ -1,9 +1,12 @@
 import { defineConfig, devices } from "@playwright/test";
 
 /**
- * Skeleton (Phase 1). Browsers are not installed yet: run `npx playwright install chromium` first.
- * Phase 3 adds axe, reduced-motion and no-WebGL projects.
+ * E2E runs on its own port so it never reuses a dev or preview server left on 3000 (that would test a stale build).
+ * Reduced motion and no-WebGL are covered inside the specs (emulateMedia, a getContext stub), not as projects.
  */
+const PORT = Number(process.env.E2E_PORT ?? 3210);
+const BASE_URL = `http://localhost:${PORT}`;
+
 export default defineConfig({
   testDir: "./tests/e2e",
   fullyParallel: true,
@@ -11,7 +14,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: "list",
   use: {
-    baseURL: "http://localhost:3000",
+    baseURL: BASE_URL,
     trace: "on-first-retry",
   },
   projects: [
@@ -19,8 +22,8 @@ export default defineConfig({
     { name: "mobile-chromium", use: { ...devices["Pixel 7"] } },
   ],
   webServer: {
-    command: "npm run build && npm run start",
-    url: "http://localhost:3000",
+    command: `npm run build && npm run start -- -p ${PORT}`,
+    url: BASE_URL,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
   },

@@ -8,6 +8,9 @@
     font-family: var(--font-sans);
     font-size: 100%;
     -webkit-font-smoothing: antialiased;
+    /* Fixed HUD bars must never cover the focused element or a jump target (WCAG 2.4.11). */
+    scroll-padding-top: 4.5rem;
+    scroll-padding-bottom: 5.5rem;
   }
 
   body {
@@ -21,6 +24,12 @@
     outline-offset: 2px;
   }
 
+  /* Headings that receive focus from navigation show no ring: the jump itself is the feedback. */
+  [tabindex="-1"]:focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  /* Reduced motion: the system setting, or "Reduced" in Settings (data-motion, set by MotionSync). */
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -29,5 +38,64 @@
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
     }
+  }
+
+  html[data-motion="reduce"] *,
+  html[data-motion="reduce"] *::before,
+  html[data-motion="reduce"] *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@layer utilities {
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Quick View prints as a plain document (docs/BLUEPRINT.md §M.1). */
+@media print {
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+    font-size: 10.5pt;
+    scroll-padding: 0;
+  }
+
+  [data-print="hide"] {
+    display: none !important;
+  }
+
+  main a[href^="http"]::after,
+  main a[href^="mailto:"]::after {
+    content: " (" attr(href) ")";
+    font-size: 0.85em;
+    color: #333;
+  }
+
+  main a {
+    display: inline !important;
+    min-height: 0 !important;
+    color: #000 !important;
+    text-decoration: none !important;
+  }
+
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+
+  article,
+  li {
+    break-inside: avoid;
+  }
+
+  * {
+    color: #000 !important;
+    border-color: #999 !important;
+    transition: none !important;
   }
 }

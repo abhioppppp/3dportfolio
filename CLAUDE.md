@@ -1,14 +1,14 @@
 # 3D Portfolio — Project Instructions
 
 An immersive, cinematic personal portfolio built around a genuine real-time 3D environment.
-Status: Phase 2 (3D foundation spike) done in the lab; real-device frame rates pending. Current phase, open items and launch blockers: `docs/PROGRESS.md`. Full design: `docs/BLUEPRINT.md` (approved 2026-12-09 with the decisions below).
+Status: Phase 3 (Quick View, semantic DOM, a11y, SEO) done; awaiting the owner's go-ahead for Phase 4. Real-device frame rates and an NVDA pass pending. Current phase, open items and launch blockers: `docs/PROGRESS.md`. Full design: `docs/BLUEPRINT.md` (approved 2026-12-09 with the decisions below).
 
 ## Commands
 
 - `npm run dev` / `npm run build` / `npm run start`
 - `npm run check`: typecheck + lint + unit tests. Run it before calling work done. Vitest sometimes fails every file with "reading 'config'" before any test runs; a rerun passes (see docs/PROGRESS.md, Known issue).
 - `npm run tokens`: regenerate `styles/tokens.css` from `config/tokens.ts` (a unit test fails on drift).
-- `npm run test:e2e`: Playwright (Chromium installed locally; builds and starts the app itself).
+- `npm run test:e2e`: Playwright (Chromium installed locally; builds and starts the app itself on port 3210, `E2E_PORT` overrides it, so it never reuses a stale server on 3000).
 
 ## Pinned versions (blueprint §D.6, re-checked 2026-12-09)
 

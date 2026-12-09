@@ -2,7 +2,7 @@ import { Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { CAMERA, DWELL_FRACTION } from "@/config/world";
 import { scenes } from "@/data";
-import { buildJourneySegments } from "@/lib/animation/journey";
+import { buildJourneySegments, holdKeyframe, progressAt, type JourneySection } from "@/lib/animation/journey";
 import {
   blendFromPose,
   buildCameraPath,
@@ -11,7 +11,6 @@ import {
   verticalFov,
   type PoseSample,
 } from "@/components/canvas/camera/path";
-import type { Scene } from "@/types/content";
 
 const pose = (): PoseSample => ({ position: new Vector3(), target: new Vector3(), hFov: 0 });
 const onPath = scenes.filter((s) => s.camera).sort((a, b) => a.order - b.order);
@@ -101,32 +100,55 @@ describe("responsive framing (§L.4)", () => {
 });
 
 describe("journey segments (§D.4)", () => {
-  const segs = buildJourneySegments(scenes, DWELL_FRACTION);
+  const linear = (t: number) => t;
+  // Arrival at 0, Education at 1500 px, a scene without keyframes at 3000 px, Experience at 4000 px; journey ends at 6000.
+  const sections: JourneySection[] = [
+    { id: "arrival", top: 0, keyframe: 0 },
+    { id: "education", top: 1500, keyframe: 1 },
+    { id: "skills", top: 3000, keyframe: null },
+    { id: "experience", top: 4000, keyframe: 2 },
+  ];
+  const segs = buildJourneySegments(sections, 6000, 0.5);
 
-  it("covers [0, 1] in order with one segment per keyframe", () => {
-    expect(segs.map((s) => s.sceneId)).toEqual(onPath.map((s) => s.id));
-    expect(segs[0]!.start).toBe(0);
-    expect(segs.at(-1)!.end).toBe(1);
-    for (let i = 1; i < segs.length; i++) expect(segs[i]!.start).toBeCloseTo(segs[i - 1]!.end, 12);
-    for (const s of segs) expect(s.flightStart).toBeGreaterThanOrEqual(s.start);
+  it("makes one contiguous segment per keyframe scene, skipping scenes without keyframes", () => {
+    expect(segs.map((s) => s.sceneId)).toEqual(["arrival", "education", "experience"]);
+    expect(segs.map((s) => [s.start, s.end])).toEqual([
+      [0, 1500],
+      [1500, 4000],
+      [4000, 6000],
+    ]);
+    expect(segs[0]!.flightStart).toBe(750);
+    expect(segs[1]!.flightStart).toBe(2750);
+    // The last keyframe has nowhere to fly: it dwells to the end.
+    expect(segs[2]!.flightStart).toBe(6000);
   });
 
-  it("starts each segment when its section reaches the viewport top", () => {
-    const fake = (id: Scene["id"], order: number, scrollLength: number): Scene => ({
-      ...scenes[0]!,
-      id,
-      order,
-      scrollLength,
-    });
-    // Sections of 2 and 3 viewports: scrollable 4 vh; the second section's top arrives after 2 vh.
-    const s = buildJourneySegments([fake("arrival", 1, 2), fake("education", 3, 3)], 0.5);
-    expect(s[1]!.start).toBeCloseTo(0.5, 12);
-    expect(s[0]!.flightStart).toBeCloseTo(0.25, 12);
-    expect(s[1]!.flightStart).toBe(1);
+  it("dwells on a keyframe, then eases into the next one as its section arrives", () => {
+    expect(progressAt(segs, 0, linear)).toBe(0);
+    expect(progressAt(segs, 750, linear)).toBe(0);
+    expect(progressAt(segs, 1125, linear)).toBeCloseTo(0.5, 12);
+    expect(progressAt(segs, 1500, linear)).toBe(1);
+    // A scene without keyframes holds the previous one.
+    expect(progressAt(segs, 2500, linear)).toBe(1);
+    expect(progressAt(segs, 4000, linear)).toBe(2);
+    expect(progressAt(segs, 9000, linear)).toBe(2);
+    expect(progressAt(segs, 1125, (t) => t * t)).toBeCloseTo(0.25, 12);
   });
 
-  it("ignores scenes without keyframes and returns nothing when the journey cannot scroll", () => {
-    expect(buildJourneySegments(scenes.filter((s) => !s.camera), DWELL_FRACTION)).toEqual([]);
-    expect(buildJourneySegments([{ ...onPath[0]!, scrollLength: 1 }], DWELL_FRACTION)).toEqual([]);
+  it("returns 0 when nothing has keyframes", () => {
+    expect(buildJourneySegments([{ id: "skills", top: 0, keyframe: null }], 1000, 0.5)).toEqual([]);
+    expect(progressAt([], 500, linear)).toBe(0);
+  });
+
+  it("holds the scene's own keyframe, or the latest one before it, under reduced motion", () => {
+    expect(holdKeyframe(sections, "arrival")).toBe(0);
+    expect(holdKeyframe(sections, "education")).toBe(1);
+    expect(holdKeyframe(sections, "skills")).toBe(1);
+    expect(holdKeyframe(sections, "experience")).toBe(2);
+  });
+
+  it("uses the configured dwell fraction within [0, 1)", () => {
+    expect(DWELL_FRACTION).toBeGreaterThanOrEqual(0);
+    expect(DWELL_FRACTION).toBeLessThan(1);
   });
 });

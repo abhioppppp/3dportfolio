@@ -1,0 +1,157 @@
+import {
+  CertificationBlock,
+  EducationBlock,
+  ExperienceBlock,
+  LeadershipBlock,
+  ProjectBlock,
+  SkillBlock,
+} from "@/components/content/blocks";
+import { DataLink, textLinkClass } from "@/components/content/primitives";
+import { CopyEmailButton } from "@/components/ui/CopyEmailButton";
+import { EnterButton } from "@/components/ui/EnterButton";
+import { SceneJump } from "@/components/ui/SceneJump";
+import { links, profile, resume } from "@/data";
+import { formatDay } from "@/lib/content/format";
+import { headingId, journeyScenes } from "@/lib/content/journey";
+import type { Scene } from "@/types/content";
+import { DescribeScene, Plate, SceneSection, SECTION_GUTTER } from "./SceneSection";
+
+/**
+ * One server component per MVP scene's DOM content (docs/BLUEPRINT.md §O.2). Each renders the content blocks its
+ * scene lists in `data/scenes.ts`, from the same blocks Quick View uses.
+ */
+type SceneProps = { scene: Scene };
+
+const PROFILE_LINKS = [links.github, links.linkedin, links.leetcode, links.email];
+const primaryButton =
+  "inline-flex min-h-11 items-center border border-corona px-5 text-corona transition-colors duration-[var(--duration-micro)] hover:bg-corona hover:text-void";
+
+export function ArrivalSection({ scene }: SceneProps) {
+  const next = journeyScenes[journeyScenes.findIndex((s) => s.id === scene.id) + 1];
+  return (
+    <section
+      id={scene.id}
+      aria-labelledby={headingId(scene.id)}
+      className={`${SECTION_GUTTER} flex flex-col gap-10 pb-24 pt-[18svh]`}
+      style={{ minHeight: `${scene.scrollLength * 100}svh` }}
+    >
+      <div className="space-y-6">
+        <h1
+          id={headingId(scene.id)}
+          tabIndex={-1}
+          className="text-display font-light uppercase leading-[0.95] tracking-[var(--display-tracking)]"
+        >
+          {profile.name}
+        </h1>
+        <p className="max-w-[34ch] text-xl text-starlight sm:text-2xl">{profile.tagline}</p>
+      </div>
+      <Plate className="space-y-6">
+        <p className="max-w-[60ch] text-dust">{profile.bio}</p>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+          {next && <EnterButton to={next.id} label={scene.copy.enterLabel ?? "Enter"} className={primaryButton} />}
+          <a href={links.resume.href} download aria-label={links.resume.ariaLabel} className={textLinkClass}>
+            {links.resume.label}
+          </a>
+        </div>
+        <ul aria-label="Profiles and email" className="flex flex-wrap gap-x-6">
+          {PROFILE_LINKS.map((l) => (
+            <li key={l.label}>
+              <DataLink link={l} />
+            </li>
+          ))}
+        </ul>
+        <DescribeScene scene={scene} />
+      </Plate>
+    </section>
+  );
+}
+
+export function EducationSection({ scene }: SceneProps) {
+  return (
+    <SceneSection scene={scene}>
+      <EducationBlock surface="universe" level={3} />
+      <div className="space-y-4">
+        <h3 className="text-lg font-medium text-starlight">Certifications</h3>
+        <CertificationBlock surface="universe" />
+      </div>
+    </SceneSection>
+  );
+}
+
+export function ExperienceSection({ scene }: SceneProps) {
+  return (
+    <SceneSection scene={scene}>
+      <ExperienceBlock surface="universe" level={3} />
+      <div className="space-y-6 border-t border-blue-giant/30 pt-8">
+        <h3 className="text-xl font-medium text-starlight">{scene.copy.leadershipHeading ?? "Leadership"}</h3>
+        <LeadershipBlock surface="universe" level={4} />
+      </div>
+    </SceneSection>
+  );
+}
+
+export function ProjectsSection({ scene }: SceneProps) {
+  return (
+    <SceneSection scene={scene}>
+      <ProjectBlock surface="universe" level={3} />
+    </SceneSection>
+  );
+}
+
+export function SkillsSection({ scene }: SceneProps) {
+  return (
+    <SceneSection scene={scene}>
+      <SkillBlock level={3} />
+    </SceneSection>
+  );
+}
+
+export function ContactSection({ scene }: SceneProps) {
+  const first = journeyScenes[0]!;
+  const resumeFile = resume.downloads[0];
+  return (
+    <SceneSection scene={scene}>
+      <div className="space-y-3">
+        <p className="text-dust">Email is the quickest way to reach me.</p>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          <a href={links.email.href} className={`${textLinkClass} text-lg`}>
+            {profile.email}
+          </a>
+          <CopyEmailButton
+            email={profile.email}
+            label={scene.copy.copyEmailLabel ?? "Copy email"}
+            className="min-h-11 text-sm text-starlight underline decoration-blue-giant underline-offset-4 hover:decoration-corona"
+          />
+        </div>
+      </div>
+      <ul aria-label="Profiles" className="flex flex-wrap gap-x-6">
+        {[links.github, links.linkedin, links.leetcode].map((l) => (
+          <li key={l.label}>
+            <DataLink link={l} />
+          </li>
+        ))}
+      </ul>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        <a href={links.resume.href} download aria-label={links.resume.ariaLabel} className={primaryButton}>
+          {links.resume.label}
+        </a>
+        {resumeFile && (
+          <span className="tabular text-sm text-dust">1 page, PDF, updated {formatDay(resumeFile.updatedAt)}</span>
+        )}
+      </div>
+      <SceneJump to={first.id} className={textLinkClass}>
+        {scene.copy.backToStartLabel ?? "Back to the start"}
+      </SceneJump>
+    </SceneSection>
+  );
+}
+
+/** Scene id → its section component. Scenes without one (stretch, Phase 7) are not rendered yet. */
+export const SECTION_BY_SCENE: Partial<Record<Scene["id"], (props: SceneProps) => React.JSX.Element>> = {
+  arrival: ArrivalSection,
+  education: EducationSection,
+  experience: ExperienceSection,
+  projects: ProjectsSection,
+  skills: SkillsSection,
+  contact: ContactSection,
+};

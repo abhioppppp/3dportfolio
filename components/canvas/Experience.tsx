@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { Canvas, type RootState } from "@react-three/fiber";
 import { colors } from "@/config/tokens";
 import { QUALITY_TIERS, type RenderTier } from "@/config/quality";
 import { CAMERA, ENGINE, STARFIELD } from "@/config/world";
 import { isDebug } from "@/lib/debug";
 import { useEnvStore } from "@/stores/env";
+import { useSettingsStore } from "@/stores/settings";
 import { CameraRig } from "./camera/CameraRig";
 import { IntroController } from "./camera/IntroController";
 import { QualityMonitor } from "./engine/QualityMonitor";
@@ -16,6 +17,9 @@ import { renderGate } from "./engine/renderGate";
 import { Starfield } from "./environment/Starfield";
 
 function handleContextLoss(event: Event) {
+  // Unmounting (Settings "Off", a quality change) forces a context loss on purpose: that is not a failure.
+  const { engine } = useEnvStore.getState();
+  if (engine !== "loading" && engine !== "ready") return;
   // Keep the context restorable, stop drawing, and let CanvasHost offer "Restore 3D" (§F.5).
   event.preventDefault();
   renderGate.block("context-lost");
@@ -40,6 +44,8 @@ export default function Experience() {
   const dpr = useEnvStore((s) => s.dpr);
   const reducedMotion = useEnvStore((s) => s.reducedMotion);
   const finePointer = useEnvStore((s) => s.finePointer);
+  // §L.3: Auto never overrides a manual choice, so measurement only adapts in Auto.
+  const autoQuality = useSettingsStore((s) => s.quality === "auto");
   // Antialias is fixed when the context is created; it follows the tier the engine started with.
   const settings = QUALITY_TIERS[tier];
 
@@ -47,9 +53,18 @@ export default function Experience() {
     renderGate.idleSleepMs = reducedMotion ? 0 : settings.idleSleepMs;
   }, [reducedMotion, settings.idleSleepMs]);
 
+  const canvasEl = useRef<HTMLCanvasElement | null>(null);
   const onCreated = useCallback(({ gl }: RootState) => {
+    canvasEl.current = gl.domElement;
     gl.domElement.addEventListener("webglcontextlost", handleContextLoss);
   }, []);
+  // Detach before R3F disposes the renderer, so its deliberate context loss is not reported as a crash.
+  useEffect(
+    () => () => {
+      canvasEl.current?.removeEventListener("webglcontextlost", handleContextLoss);
+    },
+    [],
+  );
 
   return (
     <Canvas
@@ -65,7 +80,7 @@ export default function Experience() {
       <CameraRig parallax={finePointer && settings.pointerParallax && !reducedMotion} />
       <IntroController enabled={!reducedMotion} />
       <Starfield count={settings.starfieldPoints} twinkle={reducedMotion ? 0 : STARFIELD.twinkle} />
-      <QualityMonitor tier={tier} enabled={!reducedMotion} />
+      <QualityMonitor tier={tier} enabled={autoQuality && !reducedMotion} />
       {isDebug() && <RendererStats />}
     </Canvas>
   );
