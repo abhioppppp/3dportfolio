@@ -2,7 +2,8 @@ import type { Scene } from "@/types/content";
 
 /**
  * The nine scenes in journey order (docs/BLUEPRINT.md §B). MVP set per decision T-07.
- * Camera keyframes, reduced-motion stills and budgets are added in Phases 2 and 4.
+ * Camera keyframes: Arrival and Education (Phase 2 spike); the rest arrive with their regions in Phase 4.
+ * Reduced-motion stills and budgets are added in Phase 4.
  */
 export const scenes: Scene[] = [
   {
@@ -17,6 +18,12 @@ export const scenes: Scene[] = [
     keyLightClass: "F",
     describeText:
       "A deep star field. At its centre, two thin interlocking rings, one for software engineering and one for AI, turn slowly; where they cross, the light is brightest.",
+    // Phase 2 spike framing around the origin; tuned against the Core in Phase 4.
+    camera: {
+      landscape: { position: [0, 6, 70], target: [0, 0, 0], hFov: 72 },
+      portrait: { position: [0, 4, 96], target: [0, 0, 0], hFov: 64 },
+      introFrom: { position: [0, 34, 300], target: [0, 0, 0], hFov: 72 },
+    },
   },
   {
     id: "origin",
@@ -42,6 +49,10 @@ export const scenes: Scene[] = [
     keyLightClass: "A",
     describeText:
       "Two worlds: a solid ringed planet for NIT Trichy, and a planet made of light nodes and links for the online IIT Madras degree, with moons for the completed diplomas.",
+    camera: {
+      landscape: { position: [262, -6, -396], target: [320, -20, -480], hFov: 70 },
+      portrait: { position: [250, -2, -372], target: [320, -20, -480], hFov: 62 },
+    },
   },
   {
     id: "experience",
