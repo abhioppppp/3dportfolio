@@ -62,10 +62,8 @@ Phase plan: `docs/BLUEPRINT.md` §Q. Approved decisions: `CLAUDE.md`.
 
 | Item | Where |
 |---|---|
-| Availability line (for example "Open to internships from May 2027") | `data/profile.ts` |
 | Domain | `data/site.ts` `seo.siteUrl` |
 | Approve or rewrite the draft bio | `data/profile.ts` (`bioApproved: false`) |
-| Qualcomm internship start and end months (needed before 1 January 2027, when a year-only start stops counting as "upcoming") | `data/experience.ts` |
 
 Needed later, not blocking: featured GitHub repos (Phase 5), the current LeetCode count and date before launch, an optional change of the auto-generated LeetCode username, and a violin recording for Scene 8 (Phase 8).
 
@@ -78,9 +76,10 @@ Needed later, not blocking: featured GitHub repos (Phase 5), the current LeetCod
 ### Updates after Phase 1 (2026-12-09, your follow-up messages)
 
 - **Projects you didn't build:** every mention is removed from the code, data, docs and git history. They never appeared in site content.
-- **Qualcomm:** added as the newest experience entry: "Interim Engineering Intern", Summer 2027, status `upcoming` (a new status, derived from the start date). No bullets or tech until you share what the role involves. The Experience scene gets a signal beacon for it (Phase 4). The draft bio now mentions it.
+- **Qualcomm:** added as the newest experience entry: "Interim Engineering Intern", June to August 2027, status `upcoming` (a new status, derived from the start date). No bullets or tech until you share what the role involves. The Experience scene gets a signal beacon for it (Phase 4). The draft bio now mentions it.
 - **IIT Madras BS:** 2024 – 2028 (expected).
 - **Location:** "Chennai, India (studying in Tiruchirappalli)".
+- **Availability:** not shown on the site, at your request. The field is removed from the schema.
 - **Resume download:** `public/resume/Abhinav-Anand-Resume.pdf` is your 1-page resume with only the phone number removed. The .docx was edited (one text run) and exported with Word. Checks: 1 page, 107 KB, extracted text has no 10-digit number, LinkedIn, GitHub and LeetCode links intact, layout unchanged. If you edit your resume, regenerate the PDF the same way.
 - Tests: 28 / 28 pass, plus typecheck, lint and build.
 

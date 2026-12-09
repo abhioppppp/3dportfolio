@@ -42,7 +42,7 @@ export function statusAt(item: Pick<Dated, "start" | "end">, now: Date): Status 
   return comparePartialDates(item.end, today) >= 0 ? "in-progress" : "complete";
 }
 
-/** "Dec 2025 – Jan 2026", "2024 – 2028 (expected)", "Mar 2026 – Present". */
+/** "Dec 2025 – Jan 2026", "2024 – 2028 (expected)", "Mar 2026 – Present", or `periodLabel` when set. */
 export function formatRange(item: Pick<Dated, "start" | "end" | "endExpected" | "periodLabel">): string {
   if (item.periodLabel) return item.periodLabel;
   const start = item.start === TBD ? null : formatPartialDate(item.start);
