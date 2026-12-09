@@ -3,9 +3,9 @@ import type { Links, Profile } from "@/types/content";
 export const profile: Profile = {
   name: "Abhinav Anand",
   tagline: "Building at the intersection of Software Engineering and Artificial Intelligence",
-  // Draft built only from verified facts. Needs the owner's sign-off (bioApproved) before launch.
+  // Built only from verified facts. Approved by the owner on 2026-12-09.
   bio: "Computer Science and Engineering student at NIT Trichy, also pursuing the IIT Madras BS in Data Science and Applications. I build agentic AI systems and full-stack platforms, and I lead the Nittfest Marketing Team. Joining Qualcomm as an Interim Engineering Intern from June to August 2027. Classically trained violinist.",
-  bioApproved: false,
+  bioApproved: true,
   currentFocus: "Agentic AI and RAG systems, as a Winter Intern at Genworx.ai",
   // Lives in Chennai; studies at NIT Trichy (owner, 2026-12-09).
   location: "Chennai, India (studying in Tiruchirappalli)",

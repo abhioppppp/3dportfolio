@@ -42,7 +42,7 @@ export interface Profile extends Sourced {
   /** Rendered in capitals with CSS (`uppercase`), never typed in capitals, so screen readers say the name. */
   name: string;
   tagline: string;
-  /** Draft bio composed only of verified facts; needs the owner's sign-off before launch. */
+  /** Bio composed only of verified facts; `bioApproved` records the owner's sign-off. */
   bio: string;
   bioApproved: boolean;
   currentFocus: string;
@@ -264,6 +264,27 @@ export type ContentKey =
 
 export type StellarClass = "O" | "B" | "A" | "F" | "G" | "K" | "M";
 
+/** World-space point, in scene units. */
+export type Vec3 = readonly [x: number, y: number, z: number];
+
+/** A camera keyframe (docs/BLUEPRINT.md §G.1, §L.4). */
+export interface CameraPose {
+  position: Vec3;
+  /** The point the camera looks at. */
+  target: Vec3;
+  /** Horizontal field of view in degrees; the vertical FOV is derived from the viewport aspect. */
+  hFov: number;
+}
+
+export interface SceneCamera {
+  /** Used when the viewport is wide (width ÷ height ≥ 1). */
+  landscape: CameraPose;
+  /** Used when the viewport is tall (width ÷ height ≤ 0.6); in-between aspects interpolate. */
+  portrait: CameraPose;
+  /** First scene only: where the opening push-in starts (§G.3). */
+  introFrom?: CameraPose;
+}
+
 export interface Scene {
   id: SceneId;
   order: number;
@@ -278,7 +299,9 @@ export interface Scene {
   keyLightClass: StellarClass | "mixed";
   /** Short text description of the visual, for the "Describe this scene" disclosure. */
   describeText: string;
-  // Camera keyframes, reduced-motion stills, budgets and audio cues are added in Phases 2 and 4.
+  /** Camera keyframes. Optional until every scene has a region (Phase 4); scenes without one are skipped by the camera path. */
+  camera?: SceneCamera;
+  // Reduced-motion stills, budgets and audio cues are added in Phase 4.
 }
 
 export interface Seo {
