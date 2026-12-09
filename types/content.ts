@@ -48,7 +48,6 @@ export interface Profile extends Sourced {
   currentFocus: string;
   location: string | Tbd;
   email: string;
-  availability: string | Tbd;
 }
 
 export interface LinkItem {

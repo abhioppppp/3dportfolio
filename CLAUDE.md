@@ -64,7 +64,8 @@ Status: Phase 1 (scaffold + data layer) done. No three.js code yet. Current phas
 - **Never publish:** phone number, date of birth, gender, photo, the on-campus (TnP) resume or anything from it beyond the facts already in `data/`, or other overly personal details (T-05). `resumes/` is git-ignored. The resume download will be a 1-page PDF without the phone number, supplied by the owner.
 - **Excluded:** Docker, "embeddings", OCR in Megabot, AI editor tooling, "district-level" or any level claim for badminton, "professional violinist", the old "230+" LeetCode figure.
 - **Included on the owner's confirmation:** Minor in Management (NIT Trichy), Next.js as a skill, badminton as a plain interest, the Annvaya RAG chatbot as the owner's own work, LeetCode 321 solved as of 2026-12-09 (manual value, always shown with its date).
-- **Qualcomm:** "Interim Engineering Intern", Summer 2027, upcoming (owner, 2026-12-09). Add the exact months, bullets and tech when the owner shares them.
+- **Qualcomm:** "Interim Engineering Intern", June to August 2027, upcoming (owner, 2026-12-09). No bullets or tech until the owner shares what the role involves.
+- **No availability line** on the site (owner's decision); the field was removed from the schema.
 - **Resume download:** `public/resume/Abhinav-Anand-Resume.pdf` is the owner's 1-page resume with only the phone number removed. Regenerate it from the 1-page .docx the same way when the resume changes, and confirm the PDF text has no phone number before committing.
 - **Megabot:** shown as the owner's work (Genworx.ai internship project), with no repository, demo, code or screenshots (`publicArtifacts: "none"`).
 - **Leadership is in the MVP:** the Experience scene panel and Quick View both show the four roles; the owner targets tech + management roles (Head, Nittfest Marketing). Scene 7 adds them as a second arc of plates later.

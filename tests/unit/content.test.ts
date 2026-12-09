@@ -12,7 +12,6 @@ describe("content data", () => {
   it("has only the known TBD placeholders (each is a launch blocker the owner must supply)", () => {
     expect(listTbd(content).sort()).toEqual(
       [
-        "profile.availability",
         "seo.siteUrl",
       ].sort(),
     );
@@ -55,8 +54,9 @@ describe("content data", () => {
     expect(content.experience[0]).toMatchObject({
       id: "qualcomm",
       role: "Interim Engineering Intern",
+      start: "2027-06",
+      end: "2027-08",
       status: "upcoming",
-      periodLabel: "Summer 2027",
     });
     expect(content.education.find((e) => e.id === "iitm-bs")).toMatchObject({ start: "2024", end: "2028" });
     expect(content.profile.location).toMatch(/^Chennai/);
@@ -85,7 +85,7 @@ describe("validateContent catches problems", () => {
   });
 
   it("flags a phone number anywhere in display text", () => {
-    const errors = broken((c) => ({ ...c, profile: { ...c.profile, availability: "Call 9876543210" } }));
+    const errors = broken((c) => ({ ...c, profile: { ...c.profile, location: "Call 9876543210" } }));
     expect(errors.some((e) => e.includes("phone number"))).toBe(true);
   });
 

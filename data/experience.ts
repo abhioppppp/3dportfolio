@@ -3,15 +3,14 @@ import type { Experience } from "@/types/content";
 /** Oldest last in this array; display order is derived from dates. Role titles: C-01, C-02, C-04. */
 export const experience: Experience[] = [
   {
-    // Confirmed by the owner on 2026-12-09: an accepted, upcoming internship. Not on the resumes yet.
-    // Exact start and end months are not known; replace "2027" with "YYYY-MM" values when they are.
+    // Confirmed by the owner on 2026-12-09: an accepted, upcoming internship (June to August 2027).
+    // Not on the resumes yet. Add bullets and tech when the owner shares what the role involves.
     id: "qualcomm",
     org: "Qualcomm",
     shortOrg: "Qualcomm",
     role: "Interim Engineering Intern",
-    start: "2027",
-    end: "2027",
-    periodLabel: "Summer 2027",
+    start: "2027-06",
+    end: "2027-08",
     status: "upcoming",
     bullets: [],
     tech: [],
