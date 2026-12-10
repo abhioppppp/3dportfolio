@@ -1,8 +1,7 @@
 import type { Project } from "@/types/content";
 
 /**
- * Galaxy projects (decision T-02).
- * Visual parameters are placeholders tuned in Phase 4.
+ * Galaxy projects (decision T-02). `visual` holds each planet's identity (§B Scene 5); it is presentation only.
  */
 export const projects: Project[] = [
   {
@@ -25,7 +24,15 @@ export const projects: Project[] = [
     featured: true,
     order: 1,
     relatedIds: ["genworx"],
-    visual: { archetype: "router-world", seed: 2612, params: { moons: 4 } },
+    // Router world: a faceted, structured half (SQL) and a soft, clouded half (vector store) around a bright core,
+    // with 4 moons for the 4 agents and an inbound stream of documents.
+    visual: {
+      archetype: "router-world",
+      seed: 2612,
+      palette: ["#161c29", "#46526b", "#b4c0d8"],
+      atmosphere: "#aabfff",
+      params: { radius: 10, noiseScale: 2.2, octaves: 4, split: 1, glow: 1, moons: 4 },
+    },
     surfaces: ["universe", "quick"],
     sources: ["1P", "2P", "TnP", "user"],
   },
@@ -49,7 +56,15 @@ export const projects: Project[] = [
     featured: true,
     order: 2,
     relatedIds: ["iitm-bs"],
-    visual: { archetype: "binary-system", seed: 2609, params: { satellites: 19, bands: 7, engagementSatellites: 5 } },
+    // Binary system: mentor and student stars joined by a filament; 19 satellites (user stories) in 7 bands (epics),
+    // 5 brighter for the engagement module.
+    visual: {
+      archetype: "binary-system",
+      seed: 2609,
+      palette: ["#d9824a", "#ffc58f", "#fff1e0"],
+      atmosphere: "#ffd2a1",
+      params: { radius: 6, companionRadius: 4.4, separation: 22, satellites: 19, bands: 7, engagementSatellites: 5, selfLit: 1, noiseScale: 3, octaves: 3 },
+    },
     surfaces: ["universe", "quick"],
     sources: ["1P", "2P", "TnP", "user"],
   },
@@ -71,7 +86,14 @@ export const projects: Project[] = [
     featured: true,
     order: 3,
     relatedIds: [],
-    visual: { archetype: "gas-giant", seed: 2606, params: { moons: 3 } },
+    // Banded gas giant whose bands ripple with a seasonal wave, lit by a projector beam; 3 moons for the agents.
+    visual: {
+      archetype: "gas-giant",
+      seed: 2606,
+      palette: ["#2e2420", "#86664f", "#e8d2b6"],
+      atmosphere: "#fff4ea",
+      params: { radius: 13, bands: 15, bandWarp: 2.6, bandWave: 0.35, noiseScale: 1.6, octaves: 3, moons: 3, beam: 1 },
+    },
     surfaces: ["universe", "quick"],
     sources: ["2P", "SUM"],
   },
@@ -92,7 +114,14 @@ export const projects: Project[] = [
     featured: true,
     order: 4,
     relatedIds: [],
-    visual: { archetype: "convergent-tracks", seed: 2603, params: { tracks: 3 } },
+    // Three orbital tracks (TF-IDF, Word2Vec + MLP, BERT) that converge on one bright point: one ranking.
+    visual: {
+      archetype: "convergent-tracks",
+      seed: 2603,
+      palette: ["#15232a", "#3b5d63", "#a3c4c1"],
+      atmosphere: "#cad7ff",
+      params: { radius: 8, noiseScale: 3, octaves: 4, tracks: 3 },
+    },
     surfaces: ["universe", "quick"],
     sources: ["1P", "2P", "TnP"],
   },
@@ -112,7 +141,14 @@ export const projects: Project[] = [
     featured: false,
     order: 5,
     relatedIds: [],
-    visual: { archetype: "trading-post", seed: 2512, params: {} },
+    // Faceted trading-post world with a docking ring and cargo pods moving between ring and surface.
+    visual: {
+      archetype: "trading-post",
+      seed: 2512,
+      palette: ["#29241d", "#6c604e", "#cdbe9d"],
+      atmosphere: "#ffcc6f",
+      params: { radius: 8.5, facets: 1, noiseScale: 1.4, octaves: 2, pods: 14 },
+    },
     surfaces: ["universe", "quick"],
     sources: ["2P"],
   },
@@ -132,7 +168,14 @@ export const projects: Project[] = [
     featured: false,
     order: 6,
     relatedIds: [],
-    visual: { archetype: "terrain-world", seed: 2510, params: {} },
+    // Rocky world with displaced mountains and a trail winding up to a summit beacon.
+    visual: {
+      archetype: "terrain-world",
+      seed: 2510,
+      palette: ["#1c1a18", "#585044", "#cbc2b2"],
+      atmosphere: "#f8f7ff",
+      params: { radius: 8.5, displace: 1.2, noiseScale: 2.2, octaves: 5, trailTurns: 3 },
+    },
     surfaces: ["universe", "quick"],
     sources: ["1P", "2P", "TnP"],
   },

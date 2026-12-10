@@ -18,6 +18,17 @@ export function isReducedMotion(): boolean {
   return document.documentElement.dataset.motion === "reduce";
 }
 
+/** Scrolls to a document offset: Lenis on fine pointers, native smooth scroll elsewhere, instant under reduced motion. */
+export function scrollToOffset(top: number): void {
+  const reduce = isReducedMotion();
+  if (lenis && !reduce) {
+    const distance = Math.abs(top - window.scrollY) / window.innerHeight;
+    lenis.scrollTo(top, { duration: Math.min(MAX_JUMP_SECONDS, Math.max(0.6, distance * SECONDS_PER_VIEWPORT)) });
+  } else {
+    window.scrollTo({ top, behavior: reduce ? "instant" : "smooth" });
+  }
+}
+
 /**
  * Jumps to a scene section (§G.6): Lenis on fine pointers, native smooth scroll elsewhere, instant under reduced
  * motion. Keyboard focus moves to the section heading at once (without scrolling), so screen readers and Tab
@@ -26,15 +37,7 @@ export function isReducedMotion(): boolean {
 export function scrollToScene(id: SceneId): void {
   const section = document.getElementById(id);
   if (!section) return;
-  const reduce = isReducedMotion();
-  const top = section.getBoundingClientRect().top + window.scrollY;
-
-  if (lenis && !reduce) {
-    const distance = Math.abs(top - window.scrollY) / window.innerHeight;
-    lenis.scrollTo(top, { duration: Math.min(MAX_JUMP_SECONDS, Math.max(0.6, distance * SECONDS_PER_VIEWPORT)) });
-  } else {
-    window.scrollTo({ top, behavior: reduce ? "instant" : "smooth" });
-  }
+  scrollToOffset(section.getBoundingClientRect().top + window.scrollY);
   document.getElementById(headingId(id))?.focus({ preventScroll: true });
   if (window.location.hash !== `#${id}`) history.pushState(null, "", `#${id}`);
 }

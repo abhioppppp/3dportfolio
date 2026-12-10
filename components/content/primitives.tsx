@@ -62,11 +62,20 @@ export function Bullets({ items }: { items: readonly string[] }) {
 const linkClass =
   "inline-flex min-h-11 items-center text-corona underline decoration-corona/40 underline-offset-4 transition-colors duration-[var(--duration-micro)] hover:decoration-corona";
 
-/** A text link from `data/profile.ts` links (external ones open in a new tab and say so in their label). */
-export function DataLink({ link, className }: { link: LinkItem; className?: string }) {
+/**
+ * A text link from `data/profile.ts` links (external ones open in a new tab and say so in their label). `relay`
+ * names the Contact relay dish that sends a light pulse when the link is used (§B Scene 9); purely decorative.
+ */
+export function DataLink({ link, className, relay }: { link: LinkItem; className?: string; relay?: string }) {
   const external = link.external ? { target: "_blank", rel: "noopener noreferrer" } : {};
   return (
-    <a href={link.href} aria-label={link.ariaLabel} className={`${linkClass} ${className ?? ""}`} {...external}>
+    <a
+      href={link.href}
+      aria-label={link.ariaLabel}
+      className={`${linkClass} ${className ?? ""}`}
+      data-relay={relay}
+      {...external}
+    >
       {link.label}
     </a>
   );

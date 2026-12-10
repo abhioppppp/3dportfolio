@@ -8,13 +8,17 @@ import { CAMERA, ENGINE, STARFIELD } from "@/config/world";
 import { isDebug } from "@/lib/debug";
 import { useEnvStore } from "@/stores/env";
 import { useSettingsStore } from "@/stores/settings";
+import { releaseFocus } from "@/stores/focus";
 import { CameraRig } from "./camera/CameraRig";
+import { FocusController } from "./camera/FocusController";
 import { IntroController } from "./camera/IntroController";
 import { QualityMonitor } from "./engine/QualityMonitor";
 import { RendererStats } from "./engine/RendererStats";
 import { TickerBridge } from "./engine/TickerBridge";
 import { renderGate } from "./engine/renderGate";
 import { Starfield } from "./environment/Starfield";
+import { isUiTarget } from "./objects/common";
+import { FrameUniforms, Regions } from "./regions/Regions";
 
 function handleContextLoss(event: Event) {
   // Unmounting (Settings "Off", a quality change) forces a context loss on purpose: that is not a failure.
@@ -34,9 +38,16 @@ function handleContextLoss(event: Event) {
   });
 }
 
+/** §G.4: a click on empty space (not on a DOM control or plate, and on no object) releases focus. */
+function onPointerMissed(event: MouseEvent) {
+  if (!isUiTarget(event.target)) releaseFocus();
+}
+
 /**
  * The `<Canvas>` root (docs/BLUEPRINT.md §D.3). Loaded only through CanvasHost (`next/dynamic`, `ssr: false`).
  * `frameloop="never"`: GSAP's ticker steps it via TickerBridge, so there is exactly one requestAnimationFrame.
+ * Pointer events come from the whole document (§F.4, R-11): the canvas sits behind the page with no pointer events
+ * of its own, so R3F listens on `<body>` and uses client coordinates, which match the fixed, full-viewport canvas.
  */
 export default function Experience() {
   // "static" unmounts this component; until then keep rendering at Low.
@@ -73,13 +84,19 @@ export default function Experience() {
       gl={{ antialias: settings.antialias, alpha: false, stencil: false, powerPreference: "high-performance" }}
       camera={{ near: CAMERA.near, far: CAMERA.far, fov: 50, position: [0, 0, 0] }}
       onCreated={onCreated}
+      eventSource={document.body}
+      eventPrefix="client"
+      onPointerMissed={onPointerMissed}
       aria-hidden="true"
     >
       <color attach="background" args={[colors.void]} />
       <TickerBridge />
       <CameraRig parallax={finePointer && settings.pointerParallax && !reducedMotion} />
       <IntroController enabled={!reducedMotion} />
+      <FrameUniforms twinkle={!reducedMotion} />
       <Starfield count={settings.starfieldPoints} twinkle={reducedMotion ? 0 : STARFIELD.twinkle} />
+      <Regions tier={tier} />
+      <FocusController />
       <QualityMonitor tier={tier} enabled={autoQuality && !reducedMotion} />
       {isDebug() && <RendererStats />}
     </Canvas>

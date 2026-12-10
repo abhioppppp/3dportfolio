@@ -11,7 +11,7 @@ import {
   type JourneySection,
   type JourneySegment,
 } from "@/lib/animation/journey";
-import { journeyScenes, keyframeIndex } from "@/lib/content/journey";
+import { journeyScenes, keyframeCount, keyframeIndex } from "@/lib/content/journey";
 import { FULL_MOTION_QUERY, REDUCED_MOTION_QUERY } from "@/lib/quality/capabilities";
 import { useSettingsStore } from "@/stores/settings";
 
@@ -20,7 +20,12 @@ function measure(start: number, end: number): JourneySection[] {
   return journeyScenes.map((scene) => {
     const el = document.getElementById(scene.id);
     const top = el ? el.getBoundingClientRect().top + window.scrollY : start;
-    return { id: scene.id, top: Math.min(end, Math.max(start, top)), keyframe: keyframeIndex(scene.id) };
+    return {
+      id: scene.id,
+      top: Math.min(end, Math.max(start, top)),
+      keyframe: keyframeIndex(scene.id),
+      keyframes: keyframeCount(scene),
+    };
   });
 }
 

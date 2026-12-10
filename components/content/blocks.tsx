@@ -13,6 +13,8 @@ import {
 } from "@/data";
 import { formatPartialDate } from "@/lib/content/dates";
 import { formatDay, onSurface, privateWorkNote } from "@/lib/content/format";
+import { articleId } from "@/lib/content/ids";
+import type { ReactNode } from "react";
 import type { Surface } from "@/types/content";
 import { Bullets, DateLine, DateStatus, Heading, TechList, textLinkClass, type HeadingLevel } from "./primitives";
 
@@ -23,19 +25,27 @@ import { Bullets, DateLine, DateStatus, Heading, TechList, textLinkClass, type H
 interface BlockProps {
   surface: Surface;
   level: HeadingLevel;
+  /**
+   * Optional control placed in each record's article, top right (the universe's "Focus" buttons). Passed in by the
+   * caller, so Quick View never bundles it.
+   */
+  action?: (recordId: string) => ReactNode;
 }
 
 const itemTitle = "text-lg font-medium text-starlight";
+/** Room for an action in the top-right corner, so a heading never runs under it. */
+const titleWithAction = `${itemTitle} pr-24`;
 const stack = "space-y-8";
 
-export function ExperienceBlock({ surface, level }: BlockProps) {
+export function ExperienceBlock({ surface, level, action }: BlockProps) {
   return (
     <div className={stack}>
       {onSurface(experience, surface).map((e) => (
-        <article key={e.id} className="space-y-2">
-          <Heading level={level} className={itemTitle}>
+        <article key={e.id} id={articleId("experience", e.id)} className="relative space-y-2">
+          <Heading level={level} className={action ? titleWithAction : itemTitle}>
             {e.role}, {e.org}
           </Heading>
+          {action?.(e.id)}
           <DateLine item={e} />
           <Bullets items={e.bullets} />
           <TechList ids={e.tech} label={`Technologies used at ${e.shortOrg}`} />
@@ -62,14 +72,15 @@ export function LeadershipBlock({ surface, level }: BlockProps) {
   );
 }
 
-export function EducationBlock({ surface, level }: BlockProps) {
+export function EducationBlock({ surface, level, action }: BlockProps) {
   return (
     <div className={stack}>
       {onSurface(education, surface).map((ed) => (
-        <article key={ed.id} className="space-y-2">
-          <Heading level={level} className={itemTitle}>
+        <article key={ed.id} id={articleId("education", ed.id)} className="relative space-y-2">
+          <Heading level={level} className={action ? titleWithAction : itemTitle}>
             {ed.institution}
           </Heading>
+          {action?.(ed.id)}
           <p>
             {ed.programme}
             {ed.mode === "online" && <span className="text-dust"> (online degree)</span>}
@@ -133,7 +144,7 @@ export function SchoolingBlock() {
 
 const sortedProjects = [...projects].sort((a, b) => a.order - b.order);
 
-export function ProjectBlock({ surface, level }: BlockProps) {
+export function ProjectBlock({ surface, level, action }: BlockProps) {
   return (
     <div className={stack}>
       {onSurface(sortedProjects, surface).map((p) => {
@@ -144,10 +155,11 @@ export function ProjectBlock({ surface, level }: BlockProps) {
           p.links.caseStudy && { href: p.links.caseStudy, label: "Case study" },
         ].filter((l): l is { href: string; label: string } => Boolean(l));
         return (
-          <article key={p.id} id={`project-${p.id}`} className="space-y-2">
-            <Heading level={level} className={itemTitle}>
+          <article key={p.id} id={articleId("project", p.id)} className="relative space-y-2">
+            <Heading level={level} className={action ? titleWithAction : itemTitle}>
               {p.title}
             </Heading>
+            {action?.(p.id)}
             {p.subtitle && <p className="text-sm text-dust">{p.subtitle}</p>}
             <DateStatus date={p.date} status={p.status} />
             {p.role && <p className="text-sm">{p.role}</p>}

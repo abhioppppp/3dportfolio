@@ -9,10 +9,13 @@ import {
 import { DataLink, textLinkClass } from "@/components/content/primitives";
 import { CopyEmailButton } from "@/components/ui/CopyEmailButton";
 import { EnterButton } from "@/components/ui/EnterButton";
+import { FocusButton } from "@/components/ui/FocusButton";
 import { SceneJump } from "@/components/ui/SceneJump";
 import { links, profile, resume } from "@/data";
 import { formatDay } from "@/lib/content/format";
+import { focusId, type FocusKind } from "@/lib/content/ids";
 import { headingId, journeyScenes } from "@/lib/content/journey";
+import { focusTargetById } from "@/lib/world/layout";
 import type { Scene } from "@/types/content";
 import { DescribeScene, Plate, SceneSection, SECTION_GUTTER } from "./SceneSection";
 
@@ -23,6 +26,19 @@ import { DescribeScene, Plate, SceneSection, SECTION_GUTTER } from "./SceneSecti
 type SceneProps = { scene: Scene };
 
 const PROFILE_LINKS = [links.github, links.linkedin, links.leetcode, links.email];
+/** Profile links on the Contact plate, keyed by the relay dish that pulses when each is used. */
+const RELAY_LINKS = [
+  ["linkedin", links.linkedin],
+  ["github", links.github],
+  ["leetcode", links.leetcode],
+] as const;
+/** The "Focus" button for a record that has an object in the universe (§F.4), or nothing. */
+const focusAction = (kind: FocusKind) =>
+  function FocusAction(recordId: string) {
+    const target = focusTargetById.get(focusId(kind, recordId));
+    return target ? <FocusButton id={target.id} label={target.label} /> : null;
+  };
+
 const primaryButton =
   "inline-flex min-h-11 items-center border border-corona px-5 text-corona transition-colors duration-[var(--duration-micro)] hover:bg-corona hover:text-void";
 
@@ -69,7 +85,7 @@ export function ArrivalSection({ scene }: SceneProps) {
 export function EducationSection({ scene }: SceneProps) {
   return (
     <SceneSection scene={scene}>
-      <EducationBlock surface="universe" level={3} />
+      <EducationBlock surface="universe" level={3} action={focusAction("education")} />
       <div className="space-y-4">
         <h3 className="text-lg font-medium text-starlight">Certifications</h3>
         <CertificationBlock surface="universe" />
@@ -81,7 +97,7 @@ export function EducationSection({ scene }: SceneProps) {
 export function ExperienceSection({ scene }: SceneProps) {
   return (
     <SceneSection scene={scene}>
-      <ExperienceBlock surface="universe" level={3} />
+      <ExperienceBlock surface="universe" level={3} action={focusAction("experience")} />
       <div className="space-y-6 border-t border-blue-giant/30 pt-8">
         <h3 className="text-xl font-medium text-starlight">{scene.copy.leadershipHeading ?? "Leadership"}</h3>
         <LeadershipBlock surface="universe" level={4} />
@@ -93,7 +109,7 @@ export function ExperienceSection({ scene }: SceneProps) {
 export function ProjectsSection({ scene }: SceneProps) {
   return (
     <SceneSection scene={scene}>
-      <ProjectBlock surface="universe" level={3} />
+      <ProjectBlock surface="universe" level={3} action={focusAction("project")} />
     </SceneSection>
   );
 }
@@ -114,10 +130,11 @@ export function ContactSection({ scene }: SceneProps) {
       <div className="space-y-3">
         <p className="text-dust">Email is the quickest way to reach me.</p>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-          <a href={links.email.href} className={`${textLinkClass} text-lg`}>
+          <a href={links.email.href} className={`${textLinkClass} text-lg`} data-relay="email">
             {profile.email}
           </a>
           <CopyEmailButton
+            relay="email"
             email={profile.email}
             label={scene.copy.copyEmailLabel ?? "Copy email"}
             className="min-h-11 text-sm text-starlight underline decoration-blue-giant underline-offset-4 hover:decoration-corona"
@@ -125,9 +142,9 @@ export function ContactSection({ scene }: SceneProps) {
         </div>
       </div>
       <ul aria-label="Profiles" className="flex flex-wrap gap-x-6">
-        {[links.github, links.linkedin, links.leetcode].map((l) => (
-          <li key={l.label}>
-            <DataLink link={l} />
+        {RELAY_LINKS.map(([id, l]) => (
+          <li key={id}>
+            <DataLink link={l} relay={id} />
           </li>
         ))}
       </ul>

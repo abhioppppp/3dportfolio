@@ -113,12 +113,14 @@ export type VisualArchetype =
   | "trading-post"
   | "terrain-world";
 
-/** 3D presentation parameters. Tuned in Phase 4; content never lives here. */
+/** 3D presentation parameters; content never lives here. Read by the scene regions (components/canvas/regions). */
 export interface Visual {
   archetype: VisualArchetype;
   seed: number;
-  /** Three colours from the stellar scale (config/tokens.ts). */
+  /** Muted surface colours, dark → light ("#rrggbb"). Colour is carried mainly by the atmosphere rim (§K.5). */
   palette?: [string, string, string];
+  /** Atmosphere rim colour ("#rrggbb"), usually a stellar-scale tone. */
+  atmosphere?: string;
   params: Record<string, number>;
 }
 
@@ -276,13 +278,22 @@ export interface CameraPose {
   hFov: number;
 }
 
-export interface SceneCamera {
+/** One camera keyframe in both orientations. */
+export interface CameraStop {
   /** Used when the viewport is wide (width ÷ height ≥ 1). */
   landscape: CameraPose;
   /** Used when the viewport is tall (width ÷ height ≤ 0.6); in-between aspects interpolate. */
   portrait: CameraPose;
+}
+
+export interface SceneCamera extends CameraStop {
   /** First scene only: where the opening push-in starts (§G.3). */
   introFrom?: CameraPose;
+  /**
+   * Further keyframes inside the same scene, visited in order as its section scrolls by (e.g. tracking along the
+   * Experience stations). The section's scroll range is split evenly between the main pose and its waypoints.
+   */
+  waypoints?: CameraStop[];
 }
 
 export interface Scene {
@@ -299,9 +310,11 @@ export interface Scene {
   keyLightClass: StellarClass | "mixed";
   /** Short text description of the visual, for the "Describe this scene" disclosure. */
   describeText: string;
-  /** Camera keyframes. Optional until every scene has a region (Phase 4); scenes without one are skipped by the camera path. */
+  /**
+   * Camera keyframes. Scenes without one (stretch scenes, Phase 7) are skipped by the camera path. Under reduced
+   * motion the main pose is the scene's still composition (§M.5).
+   */
   camera?: SceneCamera;
-  // Reduced-motion stills, budgets and audio cues are added in Phase 4.
 }
 
 export interface Seo {

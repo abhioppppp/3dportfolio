@@ -69,7 +69,7 @@ function shellParams(shell: StarShell, count: number) {
     innerRadius: shell.innerRadius,
     outerRadius: shell.outerRadius,
     // Camera-following shells are generated around the origin and moved with the camera.
-    center: shell.followCamera ? undefined : STARFIELD.center,
+    center: shell.followCamera ? undefined : shell.center,
     size: shell.size,
     palette: stellar,
   };

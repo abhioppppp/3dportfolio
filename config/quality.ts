@@ -27,7 +27,7 @@ export const QUALITY_TIERS: Record<RenderTier, TierSettings> = {
   high: {
     dpr: [1, 2],
     starfieldPoints: 60_000,
-    galaxyPoints: 200_000,
+    galaxyPoints: 190_000,
     nebula: { mode: "live", octaves: 4 },
     planetLodBias: 0,
     instanceFraction: 1,
@@ -40,7 +40,7 @@ export const QUALITY_TIERS: Record<RenderTier, TierSettings> = {
   medium: {
     dpr: [1, 1.5],
     starfieldPoints: 30_000,
-    galaxyPoints: 100_000,
+    galaxyPoints: 94_000,
     nebula: { mode: "baked", size: 1024 },
     planetLodBias: 1,
     instanceFraction: 0.75,
@@ -53,7 +53,7 @@ export const QUALITY_TIERS: Record<RenderTier, TierSettings> = {
   low: {
     dpr: [1, 1.25],
     starfieldPoints: 12_000,
-    galaxyPoints: 40_000,
+    galaxyPoints: 37_000,
     nebula: { mode: "baked", size: 512 },
     planetLodBias: 2,
     instanceFraction: 0.5,

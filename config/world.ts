@@ -51,18 +51,106 @@ export interface StarShell {
   size: [min: number, max: number];
   /** Far shells move with the camera so the sky never runs out; near shells stay put and give parallax. */
   followCamera: boolean;
+  /** Fixed shells only: world-space centre. */
+  center?: readonly [number, number, number];
 }
 
-/** Starfield shells (§F.2). Near shell centred between the Arrival and Education keyframes. */
+/**
+ * Starfield shells (§F.2). Two fixed near shells give parallax along the route (one around Arrival and Education, one
+ * around Experience to Contact); the far shell follows the camera so the sky never runs out.
+ */
 export const STARFIELD = {
   seed: 20261209,
-  center: [160, -10, -240] as const,
   shells: [
-    { share: 0.35, innerRadius: 140, outerRadius: 900, size: [1.4, 5], followCamera: false },
-    { share: 0.65, innerRadius: 1100, outerRadius: 1700, size: [3, 11], followCamera: true },
+    { share: 0.2, innerRadius: 140, outerRadius: 900, size: [1.4, 5], followCamera: false, center: [160, -10, -240] },
+    { share: 0.2, innerRadius: 200, outerRadius: 1000, size: [1.4, 5], followCamera: false, center: [1400, -40, -1700] },
+    { share: 0.6, innerRadius: 1100, outerRadius: 1700, size: [3, 11], followCamera: true },
   ] satisfies StarShell[],
   /** Twinkle amplitude, ≤ 15 % (§K.5). */
   twinkle: 0.15,
   /** Cap on point size in device pixels. */
   maxPointSizePx: 24,
+} as const;
+
+/** Scene regions that exist in 3D (the MVP set, §B.10). Stretch regions join in Phase 7. */
+export type RegionId = "arrival" | "education" | "experience" | "projects" | "skills" | "contact";
+
+/**
+ * Region anchors in world space: the centre of each region's composition along one gently curving route (§B.0).
+ * Neighbours sit 550 to 750 units apart, so only the current and next regions fall inside the far plane.
+ */
+export const REGION_ANCHORS = {
+  arrival: [0, 0, 0],
+  education: [320, -20, -480],
+  experience: [780, -50, -1000],
+  projects: [1300, -110, -1600],
+  skills: [1760, 30, -2120],
+  contact: [2120, 10, -2560],
+} as const satisfies Record<RegionId, readonly [number, number, number]>;
+
+/**
+ * Each region's key light (§F.3, §K.2): the direction towards its star (world space, normalised where used) and its
+ * stellar class. Custom shaders read these as uniforms; there are no three.js lights and no shadow maps (§F.1).
+ * The Project Galaxy lights each planet from the galactic core instead.
+ */
+export const KEY_LIGHTS = {
+  arrival: { direction: [0.45, 0.55, 0.7], class: "F" },
+  education: { direction: [-0.55, 0.4, 0.75], class: "A" },
+  experience: { direction: [-0.45, 0.5, 0.75], class: "B" },
+  projects: { direction: [0, 1, 0], class: "G" },
+  skills: { direction: [0, 0, 1], class: "A" },
+  contact: { direction: [0.5, 0.45, 0.75], class: "F" },
+} as const satisfies Record<RegionId, { direction: readonly [number, number, number]; class: string }>;
+
+/** Project Galaxy shape (§B Scene 5, §F.2). Radii in scene units; `spin` in radians per unit of radius. */
+export const GALAXY = {
+  seed: 2612,
+  radius: 260,
+  arms: 3,
+  spin: 0.011,
+  randomness: 0.3,
+  randomnessPower: 2.4,
+  /** Vertical spread as a share of the radius. */
+  thickness: 0.05,
+  /** Share of points in the central bulge. */
+  coreFraction: 0.14,
+  size: [0.45, 2] as [number, number],
+  /** Galaxy plane tilt (Euler XYZ, radians), so the disc reads in three-quarter view. */
+  tilt: [0.16, 0.5, -0.06] as [number, number, number],
+  /** Planet distance from the core by placement order (1 = nearest, most recent). */
+  planetRadii: [62, 92, 122, 152, 186, 220],
+  /** Bounded swirl of the disc in the vertex shader (radians); points never drift off the arms. */
+  swirl: 0.025,
+  /** Colour exposure at `referenceCount` points; other counts scale by (reference ÷ count)^`exposureFalloff`. */
+  exposure: 0.34,
+  referenceCount: 94_000,
+  exposureFalloff: 0.7,
+} as const;
+
+/** Two faint, distant galaxies behind the Arrival (§B Scene 1). */
+export const DISTANT_GALAXIES = [
+  { offset: [-620, 260, -1500], radius: 150, tilt: [1.1, 0.3, 0.4], seed: 71, share: 0.02 },
+  { offset: [900, -180, -1300], radius: 100, tilt: [-0.7, 1.2, 0.1], seed: 72, share: 0.012 },
+] as const;
+
+/** Focus mode (§G.2, §G.4). */
+export const FOCUS = {
+  /** Camera distance = object radius ÷ sin(vertical FOV ÷ 2) × this margin. */
+  margin: 2.4,
+  /** Horizontal FOV of focus poses, degrees. */
+  hFov: 56,
+  /** Landscape: the object sits this share of the half-width right of centre, clear of the plate (§K.4). */
+  lateralShift: 0.42,
+  /** Portrait: the object sits this share of the half-height above centre (§L.4: heroes in the upper 55 %). */
+  verticalShift: 0.38,
+  /** Scrolling this share of the viewport height away from where focus began releases it (§G.4). */
+  releaseScroll: 0.15,
+  /** A press counts as a tap or click under this travel, in CSS pixels (§F.4). */
+  tapTravelPx: 10,
+} as const;
+
+/** Region life cycle (§F.5). How many neighbours stay mounted is per tier (`mountedRegions` in config/quality.ts). */
+export const REGIONS = {
+  /** `uFade` 0 → 1 once a region's shaders have compiled (motion token `regionFade`). */
+  fadeSeconds: 0.6,
 } as const;

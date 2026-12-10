@@ -8,16 +8,18 @@ export const JOURNEY_ID = "journey";
  * sections on every ScrollTrigger refresh, so long content (or a narrow screen) never breaks the pacing.
  *
  * A keyframe scene's segment runs from the scroll position where its section's top reaches the viewport top to
- * where the next keyframe scene's does. The camera dwells for the first `dwellFraction` of it, then flies, arriving
- * as the next section arrives. Scenes without keyframes (not built yet) hold the previous keyframe.
+ * where the next keyframe scene's does, split evenly between its keyframes when it has waypoints. The camera dwells
+ * for the first `dwellFraction` of each part, then flies, arriving as the next part begins. Scenes without keyframes (not built yet) hold the previous keyframe.
  * All positions are scroll offsets in px; progress is in keyframe units.
  */
 export interface JourneySection {
   id: SceneId;
   /** Scroll offset at which the section's top meets the viewport top, clamped to the journey's scroll range. */
   top: number;
-  /** Index on the camera path, or null for a scene without camera keyframes. */
+  /** Index of the scene's first keyframe on the camera path, or null for a scene without camera keyframes. */
   keyframe: number | null;
+  /** Keyframes the scene has (main pose plus waypoints). Default 1 when `keyframe` is set. */
+  keyframes?: number;
 }
 
 export interface JourneySegment {
@@ -29,18 +31,28 @@ export interface JourneySegment {
   end: number;
 }
 
-/** Pure. `sections` in journey order; `scrollEnd` is the journey's last scroll offset. */
+/**
+ * Pure. `sections` in journey order; `scrollEnd` is the journey's last scroll offset. A scene with waypoints splits
+ * its scroll range evenly, one sub-segment per keyframe, each with its own dwell and flight.
+ */
 export function buildJourneySegments(
   sections: readonly JourneySection[],
   scrollEnd: number,
   dwellFraction: number,
 ): JourneySegment[] {
   const keyed = sections.filter((s): s is JourneySection & { keyframe: number } => s.keyframe !== null);
-  return keyed.map((s, i) => {
+  return keyed.flatMap((s, i) => {
     const next = keyed[i + 1];
     const end = next ? next.top : Math.max(s.top, scrollEnd);
-    const flightStart = next ? s.top + (end - s.top) * dwellFraction : end;
-    return { sceneId: s.id, keyframe: s.keyframe, start: s.top, flightStart, end };
+    const n = Math.max(1, s.keyframes ?? 1);
+    return Array.from({ length: n }, (_, j) => {
+      const subStart = s.top + ((end - s.top) * j) / n;
+      const subEnd = s.top + ((end - s.top) * (j + 1)) / n;
+      // The very last keyframe has nowhere to fly: it dwells to the end.
+      const last = !next && j === n - 1;
+      const flightStart = last ? subEnd : subStart + (subEnd - subStart) * dwellFraction;
+      return { sceneId: s.id, keyframe: s.keyframe + j, start: subStart, flightStart, end: subEnd };
+    });
   });
 }
 

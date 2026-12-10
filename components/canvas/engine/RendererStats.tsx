@@ -2,9 +2,11 @@
 
 import { useEffect } from "react";
 import { useThree } from "@react-three/fiber";
+import type { Scene } from "three";
 import { ENGINE } from "@/config/world";
 import { cameraRig } from "@/lib/animation/cameraRig";
 import { useEnvStore } from "@/stores/env";
+import { regionFades } from "../regions/regionState";
 import { engineFrames } from "./TickerBridge";
 
 export interface EngineSnapshot {
@@ -24,12 +26,16 @@ export interface EngineSnapshot {
   introBlend: number;
   settled: boolean;
   camera: [x: number, y: number, z: number];
+  /** Mounted regions and their `uFade` (0 while compiling, 1 once faded in). */
+  regions: Record<string, number>;
+  /** Focus mode: the framed object (or null) and the camera's blend from the route (0) to it (1). */
+  focus: { id: string | null; blend: number };
 }
 
 declare global {
   interface Window {
     /** Debug handle (development, or `?debug=1`): read by Playwright and handy in the console. */
-    __portfolioEngine?: { snapshot: () => EngineSnapshot };
+    __portfolioEngine?: { snapshot: () => EngineSnapshot; scene: Scene };
   }
 }
 
@@ -40,6 +46,7 @@ declare global {
 export function RendererStats() {
   const gl = useThree((s) => s.gl);
   const camera = useThree((s) => s.camera);
+  const scene = useThree((s) => s.scene);
 
   useEffect(() => {
     const snapshot = (): EngineSnapshot => {
@@ -61,9 +68,11 @@ export function RendererStats() {
         introBlend: cameraRig.introBlend,
         settled: cameraRig.settled,
         camera: [camera.position.x, camera.position.y, camera.position.z],
+        regions: Object.fromEntries([...regionFades].map(([id, u]) => [id, u.value])),
+        focus: { id: cameraRig.focus.targetId, blend: cameraRig.focus.blend },
       };
     };
-    window.__portfolioEngine = { snapshot };
+    window.__portfolioEngine = { snapshot, scene };
 
     let lastFrames = engineFrames.rendered;
     let lastAt = performance.now();
@@ -84,7 +93,7 @@ export function RendererStats() {
       window.clearInterval(id);
       delete window.__portfolioEngine;
     };
-  }, [gl, camera]);
+  }, [gl, camera, scene]);
 
   return null;
 }
