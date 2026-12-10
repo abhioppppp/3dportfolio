@@ -12,7 +12,7 @@ Phase plan: `docs/BLUEPRINT.md` §Q. Approved decisions: `CLAUDE.md`.
 | 5. GitHub and LeetCode | **Done 2026-12-10.** Shows no repositories until you choose them (see below) |
 | 6. Mobile and tablet pass | **Done in emulation 2026-12-10.** Real phones and tablets, and the 10-minute thermal run, still need your devices |
 | 7. Stretch scenes | **Done 2026-12-10.** About, Achievements and Beyond technology; your visual review still needed |
-| 8. Audio | **Done 2026-12-10.** Synthesised, opt-in. Safari needs a real Mac or iPhone; the violin phrase waits for your recording |
+| 8. Audio | **Done 2026-12-10.** Synthesised; on by default since your follow-up the same day. Safari needs a real Mac or iPhone; the violin phrase waits for your recording |
 | 9 to 10 | Not started |
 
 ---
@@ -476,6 +476,14 @@ Also in this phase, at your request: **the typeface is now Hanken Grotesk** inst
 3. **The font:** check that Hanken Grotesk fixes what bothered you. Switching to another face is a one-line change in `app/layout.tsx`.
 4. **Your violin recording** for Scene 8 (optional, §I.6): a 30 to 45 s solo phrase.
 5. Still open from earlier phases: real-device frame rates and the thermal run, the NVDA pass, the `/quick` budget decision, the featured repos and the domain.
+
+### Update after Phase 8 (2026-12-10, your follow-up): sound on by default
+
+- `audio.defaultEnabled` and the settings store now default to **on**. Browsers still forbid audio before a gesture, so sound starts on the visitor's first click, tap or key press (scrolling does not count), and until then the toggle carries the hint "Sound starts on your first click" (also its accessible description). The hint no longer catches clicks.
+- Pressing Sound before anything has played turns it off without creating an `AudioContext`, and that choice is remembered.
+- Settings saved under the old default (version 1) are moved to on, because a saved "off" there was almost always just the default. A choice saved from now on (version 2) is kept.
+- Tests: unit (default on in data and store, the v1 → v2 move), e2e in Chromium and Firefox (nothing before a gesture even when on, first click starts it, off-first never creates a context, v1/v2 saves).
+- **Accessibility note:** with sound on by default, a screen-reader user's first key press starts the ambience under their reader (WCAG 1.4.2 asks for a way to stop it, which the toggle is: it sits right after Quick view and the skip link in the header). Worth listening for in the NVDA pass.
 
 ### Notes
 

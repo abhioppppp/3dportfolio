@@ -34,11 +34,12 @@ export const resume: ResumeData = {
 };
 
 /**
- * T-17: sound is off by default and starts only after a user gesture. Everything is synthesised (config/audio.ts), so
+ * T-17: sound is on by default (owner, 2026-12-10) and the Sound toggle turns it off. It still starts only after a user
+ * gesture (the browser's rule): the visitor's first click, tap or key press. Everything is synthesised (config/audio.ts), so
  * there are no audio files and no audio credits. The violin phrase for Scene 8 (§I.6) joins when it is recorded.
  */
 export const audio: AudioSettings = {
-  defaultEnabled: false,
+  defaultEnabled: true,
 };
 
 /** Third-party assets and their licences. Fonts are listed here once chosen assets ship. */
