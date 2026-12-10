@@ -12,6 +12,7 @@ import {
   SchoolingBlock,
   SkillBlock,
 } from "@/components/content/blocks";
+import { FeaturedRepos } from "@/components/content/github";
 import { DataLink, textLinkClass } from "@/components/content/primitives";
 import { FULL_VIEW_LINK, MAIN_ID, SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
@@ -30,6 +31,12 @@ export const metadata: Metadata = {
   // Canonical to the home page once the domain is known (T-08, T-25).
   ...(knownSiteUrl() ? { alternates: { canonical: "/" } } : {}),
 };
+
+/**
+ * Re-render daily so GitHub details (§H.3) and date-derived statuses stay current without a redeploy. Must equal
+ * GITHUB_REVALIDATE_SECONDS (lib/integrations/github/server.ts); Next needs a literal here.
+ */
+export const revalidate = 86400;
 
 const PROFILE_LINKS = [links.github, links.linkedin, links.leetcode];
 
@@ -84,6 +91,7 @@ export default function QuickViewPage() {
 
         <QuickSection id="projects" heading="Projects">
           <ProjectBlock surface="quick" level={3} />
+          <FeaturedRepos level={3} />
         </QuickSection>
 
         <QuickSection id="skills" heading="Skills">

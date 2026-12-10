@@ -26,5 +26,7 @@ export default defineConfig({
     url: BASE_URL,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
+    // GitHub details come from the committed snapshot, so e2e never depends on GitHub being reachable.
+    env: { GITHUB_FETCH: "off" },
   },
 });

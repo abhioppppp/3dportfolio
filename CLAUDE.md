@@ -1,12 +1,13 @@
 # 3D Portfolio — Project Instructions
 
 An immersive, cinematic personal portfolio built around a genuine real-time 3D environment.
-Status: Phase 4 (MVP scenes, focus mode) done; awaiting the owner's visual review and go-ahead for Phase 5. Real-device frame rates and an NVDA pass pending. Current phase, open items and launch blockers: `docs/PROGRESS.md`. Full design: `docs/BLUEPRINT.md` (approved 2026-12-09 with the decisions below).
+Status: Phase 5 (GitHub and LeetCode integrations) done; awaiting the owner's choice of featured repos and go-ahead for Phase 6. Phase 4 visual review, real-device frame rates and an NVDA pass pending. Current phase, open items and launch blockers: `docs/PROGRESS.md`. Full design: `docs/BLUEPRINT.md` (approved 2026-12-09 with the decisions below).
 
 ## Commands
 
 - `npm run dev` / `npm run build` / `npm run start`
 - `npm run check`: typecheck + lint + unit tests. Run it before calling work done. Vitest sometimes fails every file with "reading 'config'" before any test runs; a rerun passes (see docs/PROGRESS.md, Known issue).
+- `npm run snapshot:github`: refresh `data/snapshots/github.json` from the live API (strict: writes nothing if any repo fails). `GITHUB_TOKEN` optional; `GITHUB_FETCH=off` makes the build use the snapshot only.
 - `npm run tokens`: regenerate `styles/tokens.css` from `config/tokens.ts` (a unit test fails on drift).
 - `npm run test:e2e`: Playwright (Chromium installed locally; builds and starts the app itself on port 3210, `E2E_PORT` overrides it, so it never reuses a stale server on 3000).
 
@@ -15,7 +16,7 @@ Status: Phase 4 (MVP scenes, focus mode) done; awaiting the owner's visual revie
 - next 16.5.x · react / react-dom 19.3.x (R3F 9.8 caps React `<19.4`) · TypeScript **6.0.x, not 7** (`eslint-config-next` needs `<6.1`) · Tailwind 4.3.x · ESLint 10.16.x · Vitest 5.1.x · Playwright 1.65.x.
 - When three.js arrives (Phase 2): three / @types/three `~0.187.0` (postprocessing caps `<0.188`), @react-three/fiber `~9.8.2`, @react-three/drei `~10.7.9`, gsap `~3.15.1`, @gsap/react `~2.1.2`, lenis `~1.3.30`, zustand `~5.1.0`. No pre-release majors (R3F 10, drei 11, GSAP 4, Lenis 2).
 - Known and accepted: npm prints `ERESOLVE overriding peer dependency` for `eslint-plugin-import`, `-jsx-a11y` and `-react` (their peer ranges stop at ESLint 9). Next documents ESLint 10 support since 16.4, ESLint 9 is end-of-life, and lint runs cleanly.
-- React Compiler off. Cache Components off until Phase 5 needs `"use cache"`.
+- React Compiler off. Cache Components off: GitHub details use `fetch` `next.revalidate` plus a route `revalidate = 86400` on `/` and `/quick` (previous caching model).
 
 ## Stack (non-negotiable unless the user changes it)
 
@@ -78,7 +79,7 @@ Status: Phase 4 (MVP scenes, focus mode) done; awaiting the owner's visual revie
 - Quick View at `/quick`, canonical to `/`, first focusable element on every page, built in Phase 3.
 - Visual direction "Spectral survey" (blueprint §K): palette in `config/tokens.ts`, annotation plates with leader lines, no glassmorphism or gradient washes. Typeface Geologica (OFL, variable `wght` 100–900, plus `SHRP`, `CRSV`, `slnt`) via `next/font`.
 - Tailwind v4 with tokens generated into `@theme`. Lenis for fine pointers only, native scroll on touch. No post-processing in the MVP; Bloom + Vignette on the high tier in Phase 9.
-- GitHub: build-time fetch of a curated repo list with a committed snapshot fallback (Phase 5). LeetCode: manual values only (its terms forbid scraping).
+- GitHub: build-time fetch of a curated repo list with a committed snapshot fallback (`lib/integrations/github/`, `data/snapshots/github.json`). Run `npm run snapshot:github` and commit after changing `featuredRepos` or a project's repo link (a unit test fails otherwise). LeetCode: manual values only (its terms forbid scraping).
 - Audio: off by default, opt-in, Web Audio API with no library, synthesized UI tones, a violin phrase recorded by the owner for Scene 8.
 - Hosting: Vercel. Domain: TBD. No analytics now. Test tooling: Vitest, Playwright, @axe-core/playwright (Phase 3), @lhci/cli (Phase 10).
 

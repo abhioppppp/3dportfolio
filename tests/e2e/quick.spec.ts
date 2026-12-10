@@ -33,6 +33,15 @@ test("quick view shows every section, including Quick-View-only content", async 
   await expect(page.getByText(/problems solved on/)).toContainText("as of 9 Dec 2026");
 });
 
+test("every GitHub detail on either page carries its date (§H.3)", async ({ page }) => {
+  for (const path of ["/quick", "/"]) {
+    await page.goto(path);
+    for (const block of await page.locator("[data-repo], [data-repo-list]").all()) {
+      await expect(block).toContainText(/Repository details as of \d{1,2} [A-Z][a-z]{2} \d{4}\./);
+    }
+  }
+});
+
 test("the resume download is served as a PDF", async ({ request }) => {
   const res = await request.get("/resume/Abhinav-Anand-Resume.pdf");
   expect(res.status()).toBe(200);

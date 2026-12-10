@@ -9,7 +9,8 @@ Phase plan: `docs/BLUEPRINT.md` §Q. Approved decisions: `CLAUDE.md`.
 | 2. 3D foundation spike | **Done in the lab 2026-12-09.** Real-device frame rates still to measure (your phone and laptop) |
 | 3. Quick View, semantic DOM, a11y, SEO | **Done 2026-12-09.** Screen-reader (NVDA) pass and one budget decision still need you |
 | 4. MVP scenes | **Done 2026-12-10.** Your visual review and real-device frame rates still needed |
-| 5 to 10 | Not started |
+| 5. GitHub and LeetCode | **Done 2026-12-10.** Shows no repositories until you choose them (see below) |
+| 6 to 10 | Not started |
 
 ---
 
@@ -67,7 +68,7 @@ The bio was approved on 2026-12-09 (`bioApproved: true`), so only the domain rem
 |---|---|
 | Domain | `data/site.ts` `seo.siteUrl` |
 
-Needed later, not blocking: featured GitHub repos (Phase 5), the current LeetCode count and date before launch, an optional change of the auto-generated LeetCode username, and a violin recording for Scene 8 (Phase 8).
+Needed later, not blocking: featured GitHub repos (see Phase 5), the current LeetCode count and date before launch, an optional change of the auto-generated LeetCode username, and a violin recording for Scene 8 (Phase 8).
 
 ### Notes
 
@@ -277,3 +278,50 @@ Two changes brought `/` under budget. First, a client island imported `headingId
 - Debug handle (`?debug=1`): `window.__portfolioEngine.snapshot()` now also reports mounted regions with their fade and the focus state, and `.scene` exposes the scene graph.
 - Headless e2e runs on SwiftShader at a few frames per second, so camera-settle waits are long; budgets there count work, not speed.
 
+---
+
+## Phase 5: GitHub and LeetCode (done 2026-12-10)
+
+### What exists now
+
+| Area | Files |
+|---|---|
+| Model and parsing (pure) | `lib/integrations/github/model.ts`: `RepoDetails`, the repos to read (`featuredRepos` first, then any project's github.com repo link), and parsing that checks every field: https-only homepages, capped one-line text, topic format, real dates. Missing or malformed fields fall back to the snapshot one field at a time (§H.3) |
+| Fetching | `lib/integrations/github/fetch.ts`: `GET /repos/{owner}/{repo}` with the API version header and an optional token; 8 s timeout. Never throws: rate limits (403 with no requests left, `Retry-After`, 429), 404, server errors, network failures and timeouts each become an outcome, and `resolveRepos` answers from the snapshot. After a rate-limit answer it makes no more requests. A repo GitHub reports missing is left out, so no dead links |
+| Next integration | `lib/integrations/github/server.ts`: `getGithubRepos()` (React `cache`, one result per render), `fetch` with `next.revalidate` = 1 day. `/` and `/quick` export `revalidate = 86400`, so both stay static and refresh daily |
+| Snapshot | `data/snapshots/github.json` (committed; empty for now), `scripts/snapshot-github.ts` → `npm run snapshot:github`. Unlike the build it is strict: if any repo fails, it writes nothing and exits 1 |
+| Display | `components/content/github.tsx`: a project with a GitHub repo link gets a signal line on its plate (static diamond beacon, language, last push, "Repository details as of …"); Quick View gets a "Repositories" list of the featured repos (name, description, language, topics, website, as-of date). Both show only the fields `integrations.github.fields` lists; stars only with `showStars`. Server-rendered: visitors' browsers never contact GitHub |
+| LeetCode | `LeetcodeLine` also renders the difficulty split, contest rating and badges once they are filled in (§H.4). Validation: `asOf` must be a real `YYYY-MM-DD` day, `solved` a whole number, and easy + medium + hard must equal `solved` |
+| Validation | `lib/content/validate.ts`: `featuredRepos` names are `owner/repo` with no duplicates, the GitHub profile URL matches the username, and project repo links are repository URLs. `FORBIDDEN_TEXT` moved to `lib/content/forbidden.ts` (no imports), so repository text goes through the same rules as the content: a description that says "Docker" is not published, and neither is a `docker` topic |
+| Settings | `.env.example`: `GITHUB_TOKEN` (optional, read-only, server-side only), `GITHUB_FETCH=off` (snapshot only). Playwright's build sets `GITHUB_FETCH=off`, so e2e never depends on GitHub |
+| Tests | Unit: 138 (adds `github.test.ts` and `github-render.test.tsx`: parsing, per-field fallback, forbidden text, https-only homepages, rate limits (primary and secondary), timeout, network blocked, 404, offline mode, the committed snapshot covering every shown repo, rendering and dates). E2E: 61 passed, 3 skipped (adds: every GitHub block on either page carries its date) |
+
+### Exit criteria (§Q Phase 5)
+
+| Check | Result |
+|---|---|
+| Build with the network blocked uses the snapshot | ✔ Tested end to end with real data, temporarily featuring your two public repos: `GITHUB_API_URL=http://127.0.0.1:9 npm run build` passed, logged `[github] …: fetch failed; using the snapshot.` and the page showed the snapshot's date. Also unit-tested (network error, timeout, offline mode) |
+| Rate-limit response handled | ✔ Unit-tested: primary limit (403, `x-ratelimit-remaining: 0`), secondary limit (`Retry-After`) and 429 all switch to the snapshot and stop further requests |
+| Build never fails on GitHub errors | ✔ Every failure path ends in the snapshot or in leaving that repo out; the snapshot file itself is read defensively (damaged entries are dropped) |
+| "As of" dates shown | ✔ Each project signal line and the repository list ("Repository details as of …", the oldest date when live and snapshot entries mix); LeetCode ("as of 9 Dec 2026"). Checked in a browser at 1440 px and 360 px with the live build, then reverted |
+| `npm run check`, `npm run test:e2e` | ✔ |
+| Bundle sizes (gzip level 9) | Unchanged: `/` 183.6 KB (≤ 185), `/quick` 173.7 KB. The GitHub code runs only on the server |
+
+### Differences from the blueprint
+
+- **Cache Components stay off.** §H.3 suggested `"use cache"`. Next 16.5's previous caching model (`fetch` with `next.revalidate` plus a route `revalidate`) gives the same daily refresh without changing how every page renders. A side benefit: date-derived statuses ("In progress", "Upcoming") now update daily without a redeploy.
+- **No `GET /users/{username}` call.** Nothing on the site uses the profile's numbers (followers and stars are off by design), so the build makes one request per repo and nothing else.
+- **Project repos are read automatically.** A project's `links.repo` on github.com is fetched even if it is not in `featuredRepos`; `featuredRepos` controls only the Quick View list (and, in Phase 7, the beacons on the Achievements ring).
+- **"Updated" means the last push** (`pushed_at`). GitHub's `updated_at` also changes when someone stars the repo.
+- **The beacon on a plate is a static DOM marker**, not a 3D object. The plates are DOM, and the global reduced-motion reset would make a looping pulse flicker. The 3D beacons belong to the Achievements ring (Phase 7).
+- **LeetCode on `/`** stays as decided in Phase 3: Quick View only until the Achievements scene (Phase 7).
+
+### Still needed from you
+
+1. **Which repositories to show.** Your GitHub account has two public repos today: `placed` (empty: no description, language or code) and a fork of `first-contributions`. Neither represents your projects, so `featuredRepos` stays empty and nothing GitHub-related appears on the site yet. If you publish any of Annvaya, Cinema Demand, Smart MCQ, Marketplace or Trekking (their `publicArtifacts` allows it), tell me the repo names. I will add them to the project links and `featuredRepos`, run `npm run snapshot:github`, and commit. Megabot stays without a repo (C-09).
+2. Optional: a read-only `GITHUB_TOKEN` in the Vercel project settings (Phase 10). It is not needed for a handful of repos.
+3. Still open from earlier phases: the Phase 4 visual review, real-device frame rates, the NVDA pass, the `/quick` budget decision, and the domain.
+
+### Notes
+
+- The Vitest "reading 'config'" failure hit twice in a row at the start of this phase (once right after clearing `node_modules/.vitest-cache`), then passed on every later run without changes.

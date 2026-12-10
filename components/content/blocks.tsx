@@ -14,8 +14,11 @@ import {
 import { formatPartialDate } from "@/lib/content/dates";
 import { formatDay, onSurface, privateWorkNote } from "@/lib/content/format";
 import { articleId } from "@/lib/content/ids";
+import { findRepo, repoFromUrl } from "@/lib/integrations/github/model";
+import { getGithubRepos } from "@/lib/integrations/github/server";
 import type { ReactNode } from "react";
 import type { Surface } from "@/types/content";
+import { RepoSignal } from "./github";
 import { Bullets, DateLine, DateStatus, Heading, TechList, textLinkClass, type HeadingLevel } from "./primitives";
 
 /**
@@ -144,7 +147,9 @@ export function SchoolingBlock() {
 
 const sortedProjects = [...projects].sort((a, b) => a.order - b.order);
 
-export function ProjectBlock({ surface, level, action }: BlockProps) {
+/** Async: a project with a GitHub repository shows what GitHub says about it, read at build time (§H.3). */
+export async function ProjectBlock({ surface, level, action }: BlockProps) {
+  const repos = await getGithubRepos();
   return (
     <div className={stack}>
       {onSurface(sortedProjects, surface).map((p) => {
@@ -154,6 +159,8 @@ export function ProjectBlock({ surface, level, action }: BlockProps) {
           p.links.demo && { href: p.links.demo, label: "Live demo" },
           p.links.caseStudy && { href: p.links.caseStudy, label: "Case study" },
         ].filter((l): l is { href: string; label: string } => Boolean(l));
+        const repoName = p.links.repo ? repoFromUrl(p.links.repo) : null;
+        const repo = repoName ? findRepo(repos, repoName) : undefined;
         return (
           <article key={p.id} id={articleId("project", p.id)} className="relative space-y-2">
             <Heading level={level} className={action ? titleWithAction : itemTitle}>
@@ -183,6 +190,7 @@ export function ProjectBlock({ surface, level, action }: BlockProps) {
                 ))}
               </ul>
             )}
+            {repo && <RepoSignal repo={repo} />}
           </article>
         );
       })}
@@ -229,23 +237,46 @@ export function AchievementBlock({ surface }: { surface: Surface }) {
   );
 }
 
-/** LeetCode: manual value, always shown with its date (T-16). */
+/**
+ * LeetCode: manual values only, always shown with their date (T-16, §H.4). The difficulty split, contest figures and
+ * badges appear only once the owner fills them in.
+ */
 export function LeetcodeLine() {
   const { leetcode } = integrations;
+  const { byDifficulty: split, contest, badges } = leetcode;
   return (
-    <p>
-      <span className="tabular">{leetcode.solved}</span> problems solved on{" "}
-      <a
-        href={leetcode.profileUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="LeetCode profile (opens in a new tab)"
-        className={textLinkClass}
-      >
-        LeetCode
-      </a>
-      <span className="tabular text-dust">, as of {formatDay(leetcode.asOf)}</span>
-    </p>
+    <div className="space-y-1">
+      <p>
+        <span className="tabular">{leetcode.solved}</span> problems solved on{" "}
+        <a
+          href={leetcode.profileUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="LeetCode profile (opens in a new tab)"
+          className={textLinkClass}
+        >
+          LeetCode
+        </a>
+        <span className="tabular text-dust">, as of {formatDay(leetcode.asOf)}</span>
+      </p>
+      {split && (
+        <p className="tabular text-sm text-dust">
+          {split.easy} easy, {split.medium} medium, {split.hard} hard
+        </p>
+      )}
+      {contest && (
+        <p className="tabular text-sm text-dust">
+          Contest rating {contest.rating}, {contest.attended} {contest.attended === 1 ? "contest" : "contests"} attended
+        </p>
+      )}
+      {badges && badges.length > 0 && (
+        <ul aria-label="LeetCode badges" className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-blue-giant">
+          {badges.map((b) => (
+            <li key={b}>{b}</li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 

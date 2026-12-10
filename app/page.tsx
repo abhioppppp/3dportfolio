@@ -14,6 +14,12 @@ import { buildPersonJsonLd, jsonLdScript, knownSiteUrl } from "@/lib/seo";
 import { focusTargets } from "@/lib/world/layout";
 import type { SceneId } from "@/types/content";
 
+/**
+ * Re-render daily so GitHub details (§H.3) and date-derived statuses stay current without a redeploy. Must equal
+ * GITHUB_REVALIDATE_SECONDS (lib/integrations/github/server.ts); Next needs a literal here.
+ */
+export const revalidate = 86400;
+
 const personJsonLd = jsonLdScript(buildPersonJsonLd(knownSiteUrl()));
 const navScenes = journeyScenes.map((s) => ({ id: s.id, label: s.navLabel }));
 // Only what the focus bar needs crosses to the client: ids, labels, scenes.
