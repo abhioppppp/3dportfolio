@@ -34,3 +34,5 @@ Thumbs.db
 
 # Lighthouse CI reports (npm run lhci)
 /.lighthouseci/
+
+.vercel
