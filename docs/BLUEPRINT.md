@@ -167,7 +167,7 @@ The first focusable element on every page is **"Quick view"**. It opens a plain,
 | Purpose | First impression and orientation. Within about 3 seconds the visitor knows whose site it is, what you do, and that it can be explored or skipped. |
 | Visual concept | Deep field: layered starfield, two faint distant galaxies, one restrained nebula wash. Centre: **the Core**, two thin interlocking orbital rings (Software Engineering, AI) slowly precessing. Their two crossing points glow softly. |
 | Camera | Starts far out with a slow push-in (about 6 s, eased, interruptible). Comes to rest framing the Core with the title. On "Enter" or first scroll, the camera flies through a crossing point of the rings toward Scene 2. |
-| Interactions | Pointer parallax (bounded). "Enter the universe" button. "Quick view" link. Sound toggle (off by default). Scroll also starts the journey, so the button is never a gate. |
+| Interactions | Pointer parallax (bounded). "Enter the universe" button. "Quick view" link. Sound toggle (on by default since 2026-12-10, see T-17). Scroll also starts the journey, so the button is never a gate. |
 | Information shown | Name "ABHINAV ANAND" [CONFIRMED name]. Subtitle "Building at the intersection of Software Engineering and Artificial Intelligence" (your copy). Enter button. Quick view link. |
 | Data fields read | `profile.name`, `profile.tagline`, `scenes.arrival.copy.enterLabel`, `links.quickView`, `audio.defaultEnabled` |
 | Transition in / out | In: loader dissolves into the starfield, no hard cut (§J). Out: camera passes through the ring crossing; the rings pass the camera and the Origin planet resolves ahead. |
@@ -754,10 +754,10 @@ No single-character keyboard shortcuts, because they conflict with assistive tec
 
 | Rule | Implementation |
 |---|---|
-| Never autoplays | No `AudioContext` exists until the visitor turns sound on. Browsers only allow audio to start after a user gesture; the design treats that as a feature, not a hurdle. |
-| Off by default | `audio.defaultEnabled = false` in data. |
+| Never autoplays | No `AudioContext` exists before the visitor's first gesture. Browsers only allow audio to start after a user gesture; the design treats that as a feature, not a hurdle. |
+| On by default (owner, 2026-12-10; was off) | `audio.defaultEnabled = true` in data. Sound starts on the first click, tap or key press, with a "Sound starts on your first click" hint beside the toggle until then. Pressing the toggle first turns it off without creating anything. |
 | Always-visible control | A sound toggle stays in the HUD in every scene: a `<button aria-pressed>` labelled "Sound". Quick View has no audio, so it has no toggle. |
-| Preference persisted | `useSettingsStore` persists `audioEnabled` and `volume` to localStorage. On a return visit with sound previously on, the toggle shows "on" but the context starts only on the first click or key press, with a small "Sound resumes on your next click" hint. |
+| Preference persisted | `useSettingsStore` persists `audioEnabled` and `volume` to localStorage. A visitor who turned sound off keeps it off. With sound on, every visit waits for the first click or key press (same hint). |
 | Pauses when hidden | `visibilitychange` → `audioContext.suspend()` with a 300 ms fade first; resume on return if enabled. |
 | Reduced motion | `prefers-reduced-motion` is about motion, not sound, but cinematic transition whooshes are motion-linked. Under reduced motion: no transition sounds; ambience and selection tones only. |
 | Volume and fading | Master, ambience, UI and scene buses (`GainNode`s). All changes use `setTargetAtTime` ramps, never hard cuts. |
@@ -1479,7 +1479,7 @@ Every phase ends with: typecheck, lint, tests, a browser check of visual changes
 | R-03 | **Lenis vs touch devices** | Lenis runs only for fine pointers. Touch stays native (also Lenis's default, `syncTouch: false` [CONFIRMED]). | [ASSUMPTION] |
 | R-04 | **Single persistent canvas vs SSR and SEO** | The canvas is client-only (`next/dynamic` with `ssr: false` inside a Client Component [CONFIRMED rule]). Server components render all content. The canvas holds no meaning that is not also in the DOM. | [ASSUMPTION] |
 | R-05 | **Post-processing and particle density vs mobile** | Quality tiers (§L.2): post-processing on High only and only from the polish phase; particle counts and shader octaves per tier; runtime downgrade by measured frame rate. | [ASSUMPTION] |
-| R-06 | **Audio vs autoplay policy** | Sound is off by default and starts only from a user gesture (the toggle or Enter). Preference persists, but a return visit still waits for a gesture. | [ASSUMPTION] |
+| R-06 | **Audio vs autoplay policy** | Sound is on by default (owner, 2026-12-10) but starts only from a user gesture (any click, tap or key press, the toggle or Enter). Preference persists, and every visit waits for a gesture. | [ASSUMPTION] |
 | R-07 | **Live GitHub and LeetCode data vs rate limits and static hosting** | GitHub: build-time fetch, daily revalidation or scheduled rebuild, committed snapshot fallback, optional server-only token. LeetCode: manual values only (no official API; scraping forbidden by its terms [CONFIRMED]). | [ASSUMPTION] |
 | R-08 | **Rich 3D content vs crawlable and screen-reader content** | DOM is the source of truth; canvas is `aria-hidden`; every interaction has a DOM equivalent; optional "Describe this scene" text. | [ASSUMPTION] |
 | R-09 | **GSAP and R3F both wanting the render loop** | One rAF: GSAP's ticker drives Lenis, ScrollTrigger and R3F (`frameloop="never"` + `advance`). Verified in the Phase 2 spike, with a defined fallback (§D.2). | [ASSUMPTION] |
@@ -1549,7 +1549,7 @@ Each has a recommended default. Reply with the numbers you accept or change.
 | T-14 | Typeface. | Geologica (one family). Alternative: Schibsted Grotesk. |
 | T-15 | GitHub integration. | Build-time fetch of a curated repo list with a committed snapshot fallback. You choose the featured repos. |
 | T-16 | LeetCode integration. | Manual values with an "as of" date. Consider changing the auto-generated username before launch. |
-| T-17 | Audio. | Off by default, opt-in toggle, synthesised UI tones, an ambient bed, and a violin phrase recorded by you for Scene 8. |
+| T-17 | Audio. | **Changed 2026-12-10 (owner): on by default**, the toggle turns it off (was: off by default, opt-in). Starts on the first gesture, synthesised UI tones, an ambient bed, and a violin phrase recorded by you for Scene 8. |
 | T-18 | Leadership placement. | Add to Scene 7 as "Achievements & Leadership". |
 | T-19 | Quick View route. | `/quick`, canonical to `/`. |
 | T-20 | Test and CI tooling (new dev dependencies). | Vitest, Playwright, @axe-core/playwright, @lhci/cli. |

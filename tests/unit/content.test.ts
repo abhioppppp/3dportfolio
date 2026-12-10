@@ -68,8 +68,8 @@ describe("content data", () => {
     expect(existsSync(fileURLToPath(new URL("../../public/resume/Abhinav-Anand-Resume.pdf", import.meta.url)))).toBe(true);
   });
 
-  it("starts with sound off (T-17)", () => {
-    expect(content.audio.defaultEnabled).toBe(false);
+  it("starts with sound on (T-17, owner 2026-12-10)", () => {
+    expect(content.audio.defaultEnabled).toBe(true);
   });
 });
 

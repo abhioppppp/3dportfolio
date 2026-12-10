@@ -4,6 +4,7 @@ import { audio, scenes } from "@/data";
 import { moodFor, soundsFor } from "@/lib/audio/events";
 import { estimatePitch, loopingNoise, pluckedString, reverbImpulse } from "@/lib/audio/synth";
 import { VIOLIN_TUNING } from "@/lib/procedural/instruments";
+import { DEFAULT_AUDIO_ENABLED, migrateSettings } from "@/stores/settings";
 import type { SceneId } from "@/types/content";
 
 /** Phase 8 (docs/BLUEPRINT.md §I): the synthesised sounds and the cue rules. No AudioContext needed. */
@@ -121,7 +122,13 @@ describe("cues (§I.4) and reduced motion (§I.1)", () => {
     for (const m of Object.values(MOODS)) expect(m.voices).toHaveLength(BED.voiceGain.length);
   });
 
-  it("keeps sound off by default (T-17)", () => {
-    expect(audio.defaultEnabled).toBe(false);
+  it("turns sound on by default (T-17, owner 2026-12-10), in data and in the settings store", () => {
+    expect(audio.defaultEnabled).toBe(true);
+    expect(DEFAULT_AUDIO_ENABLED).toBe(audio.defaultEnabled);
+  });
+
+  it("moves settings saved under the off-by-default version to on, and keeps newer choices", () => {
+    expect(migrateSettings({ audioEnabled: false, volume: 0.4 }, 1)).toEqual({ audioEnabled: true, volume: 0.4 });
+    expect(migrateSettings({ audioEnabled: false }, 2)).toEqual({ audioEnabled: false });
   });
 });

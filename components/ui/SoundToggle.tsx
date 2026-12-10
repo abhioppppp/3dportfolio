@@ -7,13 +7,17 @@ import { useSettingsStore } from "@/stores/settings";
 /** Gestures that browsers accept for starting audio (§I.1). */
 const GESTURES = ["pointerup", "keydown", "touchend"] as const;
 
+/** Shown, and read as the toggle's description, until sound first plays. */
+export const SOUND_HINT = "Sound starts on your first click";
+
 /** Four strings: level when sound is on, flat when off. Decorative; `aria-pressed` carries the state. */
 const BARS = [0.55, 1, 0.75, 0.4];
 
 /**
- * The sound toggle (docs/BLUEPRINT.md §I.1): always in the HUD on the universe page, off by default. Turning it on is
- * the gesture that creates the AudioContext. If it was left on last time, it shows "on" and sound starts on the
- * visitor's first click or key press anywhere, with a hint saying so: never before a gesture.
+ * The sound toggle (docs/BLUEPRINT.md §I.1): always in the HUD on the universe page, on by default (owner, 2026-12-10).
+ * While it is on and nothing has played yet, a hint says sound starts on the first click, and the visitor's first click,
+ * tap or key press anywhere creates the AudioContext: never before a gesture. Pressing the toggle first turns sound off
+ * without creating anything.
  */
 export function SoundToggle() {
   const enabled = useSettingsStore((s) => s.audioEnabled);
@@ -73,9 +77,9 @@ export function SoundToggle() {
       {showHint && (
         <p
           id={hintId}
-          className="absolute right-0 top-full mt-2 w-max max-w-[16rem] border border-blue-giant/40 bg-void px-3 py-2 text-sm text-dust"
+          className="pointer-events-none absolute right-0 top-full mt-2 w-max max-w-[16rem] border border-blue-giant/40 bg-void px-3 py-2 text-sm text-dust"
         >
-          Sound resumes on your next click
+          {SOUND_HINT}
         </p>
       )}
     </div>
