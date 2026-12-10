@@ -1,12 +1,13 @@
 # 3D Portfolio — Project Instructions
 
 An immersive, cinematic personal portfolio built around a genuine real-time 3D environment.
-Status: Phase 9 (polish: Bloom + Vignette on High, the route-reveal ending) done 2026-12-10, awaiting the owner's visual review of High and the ending, and the go-ahead for Phase 10 (production hardening). Sound is on by default since 2026-12-10. Also pending: the violin recording for Scene 8, a Safari check on a real Mac or iPhone, real-device checks (frame rates, thermal run), the visual review of Phases 4 and 7, NVDA pass, featured repos. Current phase, open items and launch blockers: `docs/PROGRESS.md`. Full design: `docs/BLUEPRINT.md` (approved 2026-12-09 with the decisions below).
+Status: Phase 10 (production hardening: security headers and CSP, poster stills, budgets, Lighthouse CI, GitHub Actions CI, launch check) done 2026-12-10; all planned phases are done. Not deployed: no GitHub repository or Vercel deploy without the owner's explicit yes. Still with the owner: the domain, featured repos, visual reviews (Phases 4, 7, 9 and the poster), real-device checks (Safari/iPhone, Android, frame rates, thermal run), the NVDA pass, the `/quick` budget decision, the LeetCode count, the violin recording for Scene 8. Current state, open items and launch blockers: `docs/PROGRESS.md`. Full design: `docs/BLUEPRINT.md` (approved 2026-12-09 with the decisions below).
 
 ## Commands
 
 - `npm run dev` / `npm run build` / `npm run start`
-- `npm run check`: typecheck + lint + unit tests. Run it before calling work done. Vitest sometimes fails every file with "reading 'config'" before any test runs; a rerun passes (see docs/PROGRESS.md, Known issue).
+- `npm run check`: typecheck + lint + unit tests. Run it before calling work done. (The old "reading 'config'" Vitest failure came from a lowercase drive letter in the working directory; `vitest.config.ts` normalises it.)
+- `npm run budgets` (after a build): gzip budgets for initial JS and the big chunks. `npm run lhci`: Lighthouse CI on the production build (`lighthouserc.json`). `npm run stills`: recapture the Arrival poster stills and the Open Graph image from the real scene (needs a running server, `BASE_URL`). `npm run launch:check`: fails while anything the owner must supply before launch is missing.
 - `npm run snapshot:github`: refresh `data/snapshots/github.json` from the live API (strict: writes nothing if any repo fails). `GITHUB_TOKEN` optional; `GITHUB_FETCH=off` makes the build use the snapshot only.
 - `npm run tokens`: regenerate `styles/tokens.css` from `config/tokens.ts` (a unit test fails on drift).
 - `npm run test:e2e`: Playwright (Chromium and Firefox installed locally, Firefox for the sound spec only; builds and starts the app itself on port 3210, `E2E_PORT` overrides it, so it never reuses a stale server on 3000).
@@ -82,7 +83,8 @@ Status: Phase 9 (polish: Bloom + Vignette on High, the route-reveal ending) done
 - Tailwind v4 with tokens generated into `@theme`. Lenis for fine pointers only, native scroll on touch. Bloom + Vignette on the High tier only (Phase 9, `postprocessing` directly, `components/canvas/engine/PostEffects.tsx`); the composer renders like the screen, so keep every GLSL `pow()` base guarded (a unit test checks).
 - GitHub: build-time fetch of a curated repo list with a committed snapshot fallback (`lib/integrations/github/`, `data/snapshots/github.json`). Run `npm run snapshot:github` and commit after changing `featuredRepos` or a project's repo link (a unit test fails otherwise). LeetCode: manual values only (its terms forbid scraping).
 - Audio: **on by default** (owner, 2026-12-10; it was opt-in until then), with the Sound toggle to turn it off. Web Audio API with no library. Everything is synthesised (ambience, tones, plucked strings: `config/audio.ts`, `lib/audio/`), so there are no audio files. No `AudioContext` before a gesture: sound starts on the visitor's first click, tap or key press (scrolling does not count in browsers), with a "Sound starts on your first click" hint until then. The engine is a chunk loaded at that gesture. A saved choice of off is kept (settings v2; v1 saves are moved to on). Keep `config/audio.ts` out of the initial JS (the volume default lives in `stores/settings.ts` for that reason). A violin phrase recorded by the owner for Scene 8 is still to come.
-- Hosting: Vercel. Domain: TBD. No analytics now. Test tooling: Vitest, Playwright, @axe-core/playwright (Phase 3), @lhci/cli (Phase 10).
+- Hosting: Vercel. Domain: TBD. No analytics now. Test tooling: Vitest, Playwright, @axe-core/playwright (Phase 3), @lhci/cli (Phase 10). CI: `.github/workflows/ci.yml`.
+- Security (Phase 10, `config/security.ts`): strict CSP except `script-src 'unsafe-inline'` (Next's streamed inline scripts; static pages rule out nonces). Everything loads from our own origin: adding any third-party script, font, image or API call means changing the CSP and `tests/e2e/security.spec.ts`.
 
 ## Animation rules
 

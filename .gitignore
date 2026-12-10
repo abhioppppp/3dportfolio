@@ -31,3 +31,6 @@ next-env.d.ts
 Thumbs.db
 *.log
 /.dist/
+
+# Lighthouse CI reports (npm run lhci)
+/.lighthouseci/

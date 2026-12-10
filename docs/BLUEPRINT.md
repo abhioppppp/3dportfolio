@@ -1261,7 +1261,7 @@ On every pull request: typecheck, lint, unit tests, data validation (all content
 │   ├── tokens.ts                     Design tokens (single source for CSS and shaders)
 │   ├── quality.ts                    Tier settings table (§L.2)
 │   ├── budgets.ts                    Performance budgets used by CI scripts
-│   └── features.ts                   Feature flags (analytics off, postfx, audio)
+│   └── features.ts                   Feature flags (analytics off, postfx on, audio on)
 ├── styles/tokens.css                 Generated from config/tokens.ts (do not edit)
 ├── public/
 │   ├── posters/                      Per-scene static posters (AVIF)

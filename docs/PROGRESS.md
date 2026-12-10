@@ -14,7 +14,7 @@ Phase plan: `docs/BLUEPRINT.md` §Q. Approved decisions: `CLAUDE.md`.
 | 7. Stretch scenes | **Done 2026-12-10.** About, Achievements and Beyond technology; your visual review still needed |
 | 8. Audio | **Done 2026-12-10.** Synthesised; on by default since your follow-up the same day. Safari needs a real Mac or iPhone; the violin phrase waits for your recording |
 | 9. Polish | **Done 2026-12-10, pending your visual review.** Bloom + Vignette on High, the route-reveal ending, the intro starts on the first frame, a shader NaN fix |
-| 10. Production hardening | Not started |
+| 10. Production hardening | **Done 2026-12-10.** Security headers, poster stills, budgets, Lighthouse, CI, launch check. Not deployed: waiting for your yes, the domain and the open items below |
 
 ---
 
@@ -90,7 +90,10 @@ Needed later, not blocking: featured GitHub repos (see Phase 5), the current Lee
 - **Resume download:** `public/resume/Abhinav-Anand-Resume.pdf` is your 1-page resume with only the phone number removed. The .docx was edited (one text run) and exported with Word. Checks: 1 page, 107 KB, extracted text has no 10-digit number, LinkedIn, GitHub and LeetCode links intact, layout unchanged. If you edit your resume, regenerate the PDF the same way.
 - Tests: 28 / 28 pass, plus typecheck, lint and build.
 
-### Known issue: intermittent unit-test failure
+### Known issue: intermittent unit-test failure (resolved in Phase 10)
+
+**Cause found 2026-12-10:** it happens whenever Vitest starts from a working directory whose drive letter is lowercase (`d:\3dportfolio`, how VS Code and Git Bash open the project). Vitest then loads its own module under two file URLs. `vitest.config.ts` now normalises the drive letter before workers start; 3 of 3 full runs from `d:` pass, where every run failed before. The history below is kept for reference.
+
 
 About 1 in 6 Vitest runs fails before any test runs: every file reports `TypeError: Cannot read properties of undefined (reading 'config')` at its first `describe`. It never produced a wrong result, and a plain rerun passes. It is not caused by the code: the committed Phase 1 state failed the same way. It seems to follow larger file changes or idle gaps, but I couldn't reproduce it on demand, and turning off Vitest 5's file module cache (`fsModuleCache`) did not prevent it. **Workaround:** rerun; if it keeps failing, delete `node_modules/.vitest-cache`. Revisit with a Vitest patch release, or move to Vitest 4, if it gets worse.
 
@@ -533,4 +536,60 @@ Also in this phase, at your request: **the typeface is now Hanken Grotesk** inst
 
 - Pre-existing, seen in Chromium's console on every tier: `GL_INVALID_VALUE: glGetProgramiv: Program object expected` a few times while scrolling fast. It looks like a region unmounting while its `compileAsync` is still running. Harmless so far; worth a look in Phase 10.
 - The Vitest "reading 'config'" startup failure came several times in a row this phase. Clearing `node_modules/.vitest-cache` did not help; rerunning or `--maxWorkers=4` did.
+
+---
+
+## Phase 10: Production hardening (done 2026-12-10, not deployed)
+
+Phase 10 is the last planned phase. It makes the site safe and measurable to ship; it cannot finish the items only you can do (the list at the end). Nothing has been pushed to GitHub or deployed: both need your explicit yes.
+
+### What exists now
+
+| Area | Files |
+|---|---|
+| Security headers (§N.4) | `config/security.ts`, served by `next.config.ts` `headers()` on every path, 404s included: a Content Security Policy, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, a `Permissions-Policy` that turns off camera, microphone, geolocation, payment and USB, `X-Frame-Options: DENY`, `Cross-Origin-Opener-Policy: same-origin` and HSTS (2 years). Everything loads from our own origin: fonts are self-hosted by `next/font`, GitHub details are read at build time, and there are no third-party scripts |
+| CSP decision | `script-src 'self' 'unsafe-inline'`. Next streams its page data as inline scripts, and pages are static with a daily revalidate, so a per-request nonce would make every page dynamic and hashes change with every build. Everything else is strict (`default-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`, `base-uri` and `form-action 'self'`, `upgrade-insecure-requests`). Dev adds only what the dev server needs (`'unsafe-eval'`, `ws:`) |
+| Caching | `/resume/*` and `/stills/*` revalidate on every visit (`max-age=0, must-revalidate`), so a replaced resume PDF is never served stale. Hashed `/_next/static` files keep Next's one-year immutable cache |
+| Poster stills (§J.2 stage 0) | `npm run stills` (`scripts/capture-stills.ts`) renders the real Arrival scene in headless Chromium on the GPU, with all DOM hidden, and writes `public/stills/arrival-landscape.avif` (1600 × 1000, 26 KB) and `arrival-portrait.avif` (800 × 1600, 26 KB), budget 60 KB each. `CanvasHost.tsx` shows the still (a `<picture>`, portrait on `SHEET`) until the canvas fades in, and it fades away past Arrival. Rerun after changing how Arrival looks |
+| Open Graph image | The same script writes `app/opengraph-image.jpg` (1200 × 630, 71 KB, mozjpeg; the old PNG is gone) with its alt text in `opengraph-image.alt.txt` |
+| Bundle budgets | `npm run budgets` (`scripts/check-budgets.ts`), gzip 9 on the production build: initial JS of `/` and `/quick` (≤ 185 KB), the post-processing chunk (≤ 60 KB), the largest chunk (≤ 300 KB). Fails the run on any overrun |
+| Lighthouse CI | `npm run lhci` with `lighthouserc.json`: `/` and `/quick`, 3 runs each, Lighthouse's mobile profile (slow 4G, 4× CPU slowdown). Accessibility and best practices ≥ 0.95, LCP ≤ 2.5 s and CLS ≤ 0.05 fail the run; performance and total blocking time warn. Reports go to `.lighthouseci/` (git-ignored). **New dev dependency: `@lhci/cli` ~0.17.0**, the standard Lighthouse runner for CI (§N.1 named it); nothing in the site uses it. It wants Node ≥ 22.19; it ran fine on this machine's 22.15 |
+| CI | `.github/workflows/ci.yml` on every push to `main` and every pull request: `npm ci`, typecheck, lint, unit tests, build (snapshot only, `GITHUB_FETCH=off`), budgets, Playwright (desktop and mobile Chromium, Firefox for sound), Lighthouse CI; reports uploaded as an artifact. `playwright.config.ts` skips its own build when `E2E_SKIP_BUILD` is set, so CI builds once. It has never run: there is no GitHub repository yet |
+| Launch check | `npm run launch:check` (`tests/launch/`, a separate Vitest project, not part of `npm test`): fails while anything you must supply is missing. Today it fails on 4 checks, as expected: the domain TBD, the site address, featured repos, and a GitHub snapshot covering them; it passes the resume PDF and the stills |
+| Feature flags | `config/features.ts`: `postProcessing` is now a real site-wide off switch read by `Experience.tsx` (it was a stale `false` nobody read); the unused `githubFetch` flag is gone (`GITHUB_FETCH=off` is the switch) |
+| Error pages | Reviewed `app/error.tsx`, `global-error.tsx`, `not-found.tsx`: each offers Quick View as the way out, and the global one carries inline styles that the CSP allows. No change needed |
+| Tests | Unit 196 (adds `security.test.ts`). E2E adds `security.spec.ts`: headers on `/`, `/quick`, the resume and a 404; the resume's cache header; no CSP violation while the 3D view, sound and the ending run, nor on Quick View |
+
+### Exit criteria (§Q Phase 10)
+
+| Criterion | Result |
+|---|---|
+| Security headers on every response, no CSP violations | ✔ E2E, desktop and mobile Chromium |
+| Budgets enforced | ✔ `/` 184.5 KB (≤ 185, 0.5 KB to spare), `/quick` 173.7 KB, post-processing chunk 14.0 KB, largest chunk 232.4 KB (three.js) |
+| Lighthouse (mobile profile, median of 3) | `/`: accessibility 100, best practices 100, SEO 100, performance 77, LCP 0.93 s, CLS 0, total blocking time 1.1 s (warns). `/quick`: 100 / 100 / 100, performance 97, LCP 0.77 s, CLS 0, TBT 0.18 s |
+| Full test run | ✔ `npm run check` (typecheck, lint, unit 196). E2E **126 passed, 0 failed, 0 retried** (14 skipped by design: tests tied to one device project or to a real GPU) |
+| CI | Written, not yet run (needs a GitHub repository) |
+| Deployed on Vercel with the domain | **Waiting for you** (domain, and your yes) |
+
+### Differences from the blueprint
+
+- **Total blocking time on `/` is over the 300 ms target** under Lighthouse's 4× slower CPU. It comes from building the 3D scene (the three.js chunk and React mounting it) about 5 s after load, once the page is painted and readable; the text, links and Quick View are interactive server HTML. Shrinking it means mounting the scene over several frames, a structural change I left out of this phase. Real phones get the Low or Medium tier, which builds less. Kept as a warning, not an error.
+- **No nonce-based CSP** (see CSP decision).
+- **Lighthouse runs on the production build locally and in CI, not against Vercel previews.** Without a repository there are no previews yet; pointing `lighthouserc.json` at a preview URL is a one-line change later.
+
+### Still needed from you (launch)
+
+1. **Say yes to a GitHub repository and a Vercel deploy.** I will not push or deploy without it. Tell me if the repository should be public or private.
+2. **The domain** (`data/site.ts` `seo.siteUrl`). Until then there are no canonical links, sitemap entries or absolute Open Graph URLs.
+3. **Featured repositories** (Phase 5), then `npm run snapshot:github` and commit.
+4. **Visual reviews:** Phases 4, 7 and 9 (High, the ending) and the new Arrival poster still.
+5. **Real devices:** Safari on a Mac or iPhone, an Android phone, frame rates, the 10-minute thermal run.
+6. **NVDA pass**, the **`/quick` budget decision** (50 KB target vs 173.7 KB today), the **LeetCode count** on launch day, and the **violin recording** for Scene 8.
+7. Then `npm run launch:check` passes, and launch is your call.
+
+### Notes
+
+- Carried over: Chromium's console still shows `GL_INVALID_VALUE: glGetProgramiv` a few times while scrolling fast (a region unmounting during `compileAsync`). Harmless in every test so far; not fixed.
+- New commands: `npm run stills`, `npm run budgets`, `npm run lhci`, `npm run launch:check`. `npm test` now runs only the `unit` Vitest project.
+- `AGENTS.md` is generated by `next dev` (Next's agent guidance) and is committed so the tree stays clean.
 
