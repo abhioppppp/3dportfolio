@@ -5,9 +5,9 @@ import { journeyScenes, keyframeIndex } from "@/lib/content/journey";
 import { focusTargets } from "@/lib/world/layout";
 
 /**
- * Phase 4 checks (docs/BLUEPRINT.md §Q Phase 4): every MVP region mounts, fades in and stays within its tier's GPU
- * budgets, and every object has a keyboard-operable DOM equivalent that drives focus mode. SwiftShader renders here
- * (`?gl=any`), so frame rates mean nothing; budgets count work, not speed.
+ * Phase 4 and 7 checks (docs/BLUEPRINT.md §Q): every region, stretch scenes included, mounts, fades in and stays
+ * within its tier's GPU budgets, and every object has a keyboard-operable DOM equivalent that drives focus mode.
+ * SwiftShader renders here (`?gl=any`), so frame rates mean nothing; budgets count work, not speed.
  */
 const ENGINE_URL = "/?gl=any&debug=1";
 
@@ -18,7 +18,7 @@ async function openUniverse(page: Page) {
   await expect(page.locator("[data-engine-status]")).toHaveAttribute("data-engine-status", "ready", { timeout: 20_000 });
 }
 
-test("every MVP region fades in within its tier's GPU budgets", async ({ page }) => {
+test("every region fades in within its tier's GPU budgets", async ({ page }) => {
   test.slow();
   await openUniverse(page);
   for (const scene of journeyScenes) {

@@ -89,6 +89,8 @@ export function CanvasHost() {
     const root = document.documentElement;
     if (NO_SCENE.includes(engine)) root.dataset.scene3d = "off";
     else delete root.dataset.scene3d;
+    // Controls that only act on the 3D view (`data-needs-3d`, globals.css) show while it runs.
+    root.dataset.engine = engine;
   }, [engine]);
 
   const onError = useCallback(() => {

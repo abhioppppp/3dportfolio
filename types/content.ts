@@ -214,6 +214,16 @@ export interface Interest extends Sourced {
   surfaces: Surface[];
 }
 
+/**
+ * Scene 2, Origin (docs/BLUEPRINT.md §B Scene 2): an orienting fact, shown as a marker circling the home planet and as
+ * a link to the scene that tells the full story.
+ */
+export interface OriginMarker extends Sourced {
+  id: string;
+  label: string;
+  targetSceneId: SceneId;
+}
+
 export interface GithubIntegration {
   username: string;
   profileUrl: string;
@@ -311,7 +321,7 @@ export interface Scene {
   /** Short text description of the visual, for the "Describe this scene" disclosure. */
   describeText: string;
   /**
-   * Camera keyframes. Scenes without one (stretch scenes, Phase 7) are skipped by the camera path. Under reduced
+   * Camera keyframes. A scene without one is skipped by the camera path (it holds the previous pose). Under reduced
    * motion the main pose is the scene's still composition (§M.5).
    */
   camera?: SceneCamera;

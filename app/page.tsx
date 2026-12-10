@@ -29,7 +29,7 @@ const backLabels: Partial<Record<SceneId, string>> = Object.fromEntries(
 );
 
 /**
- * The universe (§B.0): one semantic section per MVP scene in journey order, over the persistent canvas. Every
+ * The universe (§B.0): one semantic section per scene in journey order, over the persistent canvas. Every
  * sentence here is real DOM, so the page reads, searches and navigates without the 3D view.
  */
 export default function HomePage() {

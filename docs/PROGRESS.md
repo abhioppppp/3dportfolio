@@ -11,7 +11,8 @@ Phase plan: `docs/BLUEPRINT.md` §Q. Approved decisions: `CLAUDE.md`.
 | 4. MVP scenes | **Done 2026-12-10.** Your visual review and real-device frame rates still needed |
 | 5. GitHub and LeetCode | **Done 2026-12-10.** Shows no repositories until you choose them (see below) |
 | 6. Mobile and tablet pass | **Done in emulation 2026-12-10.** Real phones and tablets, and the 10-minute thermal run, still need your devices |
-| 7 to 10 | Not started |
+| 7. Stretch scenes | **Done 2026-12-10.** About, Achievements and Beyond technology; your visual review still needed |
+| 8 to 10 | Not started |
 
 ---
 
@@ -377,3 +378,54 @@ Checked by eye in emulation: every keyframe at 390 × 844 and 820 × 1180 (portr
 
 - A ResizeObserver reports once when it starts. The first version refreshed ScrollTrigger on that report, which reset the scroll position and cut short smooth jumps (two navigation e2e tests caught it). It now refreshes only on a real change of height.
 - `next start` launched through `npx` outlived its background task on Windows and kept serving a stale build on port 3220; it was stopped by process id. Starting `node node_modules/next/dist/bin/next start` directly avoids this.
+
+---
+
+## Phase 7: Stretch scenes (done 2026-12-10)
+
+All nine scenes are now in the journey: Arrival, About (Origin), Education, Experience, Projects, Skills, Achievements, Beyond technology, Contact. Your two decisions at the start of the phase: leadership stays in the Experience panel, and the bio stays on Arrival.
+
+### What exists now
+
+| Area | Files |
+|---|---|
+| World layout | `config/world.ts`: anchors for Origin (between Arrival and Education), Achievements and Beyond (between Skills and Contact). Contact moved 810 units further along the path, by (810, 0, −880), to make room; its keyframes moved with it. A fourth near star shell covers the new stretch. Key lights for the three new regions |
+| Beyond technology (Scene 8) | `components/canvas/regions/BeyondRegion.tsx`, `shaders/instruments.ts`, `lib/procedural/instruments.ts`. Four strings tuned G, D, A, E (196, 293.66, 440, 659.25 Hz; drawn 60 times slower), each a bright core and a soft halo, displaced as standing waves in the vertex shader. Behind them, an arc of 88 piano keys (52 white, 36 black, one instanced draw call) and a warm nebula that swells slowly, like a bow. Hovering a string with a mouse, clicking or tapping it, or pressing its button in the panel ("Pluck a string": G, D, A, E) plucks it; keyboard focus on a button lights its string. Camera: the strings side on, with the keys behind them; then closer and centred |
+| Achievements (Scene 7) | `components/canvas/regions/AchievementsRegion.tsx`, `shaders/observatory.ts`, `lib/procedural/observatory.ts`. An observatory ring with survey plates. Each plate's glyph shows its group: rings for academic results, rising bars for competitive programming, a cross for service. A raised inner arc holds the four leadership plates, facing in (chevrons). The ring sways slowly. Hovering or focusing a block in the panel lights its plates and turns them towards the camera, and the reverse works too. Plates come from data (`surveyPlates()` in `lib/world/layout.ts`); GitHub beacons appear on the ring once you choose featured repos |
+| About (Scene 2) | `components/canvas/regions/OriginRegion.tsx`. A small home planet with four markers in slow orbit: NIT Trichy, IIT Madras, leadership, violin (`originMarkers` in `data/profile.ts`, validated). The panel shows current focus, location and the four highlights as links to their scenes. Hovering or focusing a link brightens its marker, and clicking a marker flies to its scene |
+| Panels | `components/sections/scenes.tsx`: `OriginSection`, `AchievementsSection` (service; LeetCode; pointers to Education for NPTEL and CGPA and to Experience for leadership), `BeyondSection` |
+| Markers, DOM ↔ 3D | `components/canvas/objects/markers.ts`: `data-marker` on DOM elements matches an object in the scene. Hover or focus on either highlights both. The listeners load with the region chunks, so the route ships no new JavaScript. `MarkerProxy` in `PickProxy.tsx` is the 3D side. Controls that act only on the 3D view carry `data-needs-3d` and are hidden unless `html[data-engine="ready"]` |
+| Tests | Unit: 161 (adds `stretch.test.ts`: string tuning and layout, the key arc, ring slots, survey plates and their order, marker ids, region spacing, the contact move, star coverage, and every anchor in view from its keyframe in landscape and portrait; origin-marker validation). E2E: `stretch.spec.ts` (About's links name and reach their scenes; the Achievements pointers; string buttons hidden without 3D; with 3D they show, light their string on focus and pluck). The budget test now walks all nine regions. Full run: 75 passed, 11 skipped |
+
+### Exit criteria (§Q Phase 7)
+
+| Criterion | Result |
+|---|---|
+| Same budgets | ✔ e2e on every region at its keyframe. In the GPU screenshots (Medium tier, 1440 × 900): About 17 draw calls, Achievements 13, Beyond 17 (16 at its second stop); Low tier (phone) 12 to 14. Triangles ≤ 20 000, points ≤ 33 000 |
+| Reduced-motion still | ✔ Checked by eye. The ring stops swaying, the markers stop orbiting, the strings hold still and a pluck becomes a flash of light without movement; the camera cuts to each keyframe as elsewhere |
+| Portrait keyframe | ✔ Each scene has its own portrait framing, with the object above the sheet line. Checked at 390 × 844 and 820 × 1180; the stretch unit test checks every anchor is in view at aspect 0.46 and 1.6 |
+| Description text | ✔ "Describe this scene" for all three, in `data/scenes.ts` |
+| Bundle sizes (gzip level 9) | ✔ `/` 183.9 KB (≤ 185), `/quick` 173.7 KB (unchanged); region chunks: About 4.1 KB, Achievements 5.9 KB, Beyond 5.5 KB (≤ 40). The About markers live in `data/origin.ts`, not `profile.ts`, which a client island imports |
+
+### Differences from the blueprint
+
+- **Leadership stays in Experience** (your decision). Achievements shows the four roles as a second arc of plates in 3D, and its panel points to Experience instead of repeating them. Likewise NPTEL results and CGPA: they are plates on the ring, and the panel points to Education, where they're listed.
+- **No bio paragraph on About** (your decision: the bio stays on Arrival). About shows current focus, location and the four highlights.
+- **About's markers link straight to their scenes** instead of opening a one-line fact first: each link's text already is the fact. The panel list is the same on every width, so there are no horizontal chips on phones.
+- **The ring sways** back and forth (about ±20°) instead of turning all the way round, so the plates you can read stay on the side facing you. Phones get the same ring, not a vertical stack of plates: the plates are readable above the sheet line, and the panel lists everything.
+- **Strings are thin tubes**, not flat ribbons, so they read from any angle. A mouse hover plucks a string, as the blueprint says; touch needs a tap.
+- **Beyond's camera** starts wide with the strings side on, then moves closer, instead of a glide along the strings followed by a pull-back. With the panel on the left, a glide along the strings put them behind the text.
+- **Scene-to-scene transitions are the ordinary camera flight.** Not built: Origin's rise above the orbital plane, the ring's light warming towards Beyond, and the strings fading into a thread towards Contact.
+- **No sound yet.** Plucks are visual; tones and your violin phrase come with Phase 8 (audio).
+
+### Still needed from you
+
+1. **A look at the three new scenes**, as part of the Phase 4 visual review: About, Achievements and Beyond technology, on a laptop and on your phone. Try plucking the strings, and hover the Achievements blocks.
+2. **Your violin recording** for Scene 8 (optional, Phase 8, §I.6).
+3. Still open from earlier phases: real-device frame rates and the thermal run, the NVDA pass, the `/quick` budget decision, the featured repos (they would also add beacons on the Achievements ring), and the domain.
+
+### Notes
+
+- R3F copies `uniforms` passed as a prop, so the new materials pass them through `args`, like the existing ones.
+- React Compiler's lint (`react-hooks/immutability`) refuses mutating a memoised value after it's been passed to a hook. Per-frame state lives in refs or inside an effect's closure instead.
+- Region chunks load lazily, so focus can already sit on a marker before its listeners exist; `markers.ts` picks it up when it installs (an e2e test caught this).

@@ -71,6 +71,14 @@
 }
 
 /*
+ * Controls that act only on the 3D view (Scene 8's string buttons) exist only while it runs (CanvasHost sets
+ * html[data-engine]). `display: none` also keeps them out of the Tab order and the accessibility tree.
+ */
+html:not([data-engine="ready"]) [data-needs-3d] {
+  display: none;
+}
+
+/*
  * Focus mode in portrait (§L.4, §K.6): the focused record becomes the bottom sheet. FocusController brings its article
  * to the sheet line and marks it; the rest of the plates fade out so the object above is unobstructed. `visibility`
  * (not opacity) also takes the hidden text out of the Tab order and the accessibility tree until focus is released.

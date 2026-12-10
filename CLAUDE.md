@@ -1,7 +1,7 @@
 # 3D Portfolio — Project Instructions
 
 An immersive, cinematic personal portfolio built around a genuine real-time 3D environment.
-Status: Phase 6 (mobile and tablet pass) done in emulation; awaiting real-device checks (frame rates, thermal run) and the owner's go-ahead for Phase 7. Also pending: Phase 4 visual review, NVDA pass, featured repos. Current phase, open items and launch blockers: `docs/PROGRESS.md`. Full design: `docs/BLUEPRINT.md` (approved 2026-12-09 with the decisions below).
+Status: Phase 7 (stretch scenes: About, Achievements, Beyond technology) done; awaiting the owner's go-ahead for Phase 8 (audio). Also pending: real-device checks (frame rates, thermal run), the visual review of Phases 4 and 7, NVDA pass, featured repos. Current phase, open items and launch blockers: `docs/PROGRESS.md`. Full design: `docs/BLUEPRINT.md` (approved 2026-12-09 with the decisions below).
 
 ## Commands
 

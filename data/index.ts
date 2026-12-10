@@ -1,4 +1,5 @@
 export { profile, links } from "./profile";
+export { originMarkers } from "./origin";
 export { education, schooling, certifications } from "./education";
 export { experience } from "./experience";
 export { leadership } from "./leadership";

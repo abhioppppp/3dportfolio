@@ -125,6 +125,23 @@ describe("validateContent catches problems", () => {
     expect(errors).toContain("annvaya: repo link is not a repository URL (https://github.com/owner/repo)");
   });
 
+  it("flags an About marker that leads nowhere, or back to About", () => {
+    const withTarget = (target: string) =>
+      broken((c) => ({
+        ...c,
+        originMarkers: c.originMarkers.map((m, i) => (i === 0 ? { ...m, targetSceneId: target as never } : m)),
+      }));
+    expect(withTarget("nowhere")).toContain('originMarkers "nitt": target scene "nowhere" is not another scene');
+    expect(withTarget("origin")).toContain('originMarkers "nitt": target scene "origin" is not another scene');
+  });
+
+  it("keeps leadership in the Experience panel and points to it from Achievements (owner, 2026-12-10)", () => {
+    const achievements = content.scenes.find((s) => s.id === "achievements")!;
+    expect(achievements.content).not.toContain("leadership");
+    expect(achievements.heading).toBe("Achievements");
+    expect(content.originMarkers.find((m) => m.id === "leadership")?.targetSceneId).toBe("experience");
+  });
+
   it("every forbidden-text rule has a reason", () => {
     for (const rule of FORBIDDEN_TEXT) expect(rule.reason.length).toBeGreaterThan(0);
   });

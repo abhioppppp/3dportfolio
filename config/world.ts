@@ -56,15 +56,17 @@ export interface StarShell {
 }
 
 /**
- * Starfield shells (§F.2). Two fixed near shells give parallax along the route (one around Arrival and Education, one
- * around Experience to Contact); the far shell follows the camera so the sky never runs out.
+ * Starfield shells (§F.2). Three fixed near shells give parallax along the route, one per third of it (Arrival to
+ * Education, Experience to Skills, Achievements to Contact); the far shell follows the camera so the sky never runs
+ * out. Each shell is one draw call.
  */
 export const STARFIELD = {
   seed: 20261209,
   shells: [
-    { share: 0.2, innerRadius: 140, outerRadius: 900, size: [1.4, 5], followCamera: false, center: [160, -10, -240] },
-    { share: 0.2, innerRadius: 200, outerRadius: 1000, size: [1.4, 5], followCamera: false, center: [1400, -40, -1700] },
-    { share: 0.6, innerRadius: 1100, outerRadius: 1700, size: [3, 11], followCamera: true },
+    { share: 0.16, innerRadius: 140, outerRadius: 900, size: [1.4, 5], followCamera: false, center: [160, -10, -240] },
+    { share: 0.16, innerRadius: 200, outerRadius: 1000, size: [1.4, 5], followCamera: false, center: [1400, -40, -1700] },
+    { share: 0.16, innerRadius: 200, outerRadius: 1000, size: [1.4, 5], followCamera: false, center: [2560, 10, -3000] },
+    { share: 0.52, innerRadius: 1100, outerRadius: 1700, size: [3, 11], followCamera: true },
   ] satisfies StarShell[],
   /** Twinkle amplitude, ≤ 15 % (§K.5). */
   twinkle: 0.15,
@@ -72,20 +74,34 @@ export const STARFIELD = {
   maxPointSizePx: 24,
 } as const;
 
-/** Scene regions that exist in 3D (the MVP set, §B.10). Stretch regions join in Phase 7. */
-export type RegionId = "arrival" | "education" | "experience" | "projects" | "skills" | "contact";
+/** Scene regions in 3D: all nine scenes (§B.10; the stretch regions joined in Phase 7). */
+export type RegionId =
+  | "arrival"
+  | "origin"
+  | "education"
+  | "experience"
+  | "projects"
+  | "skills"
+  | "achievements"
+  | "beyond"
+  | "contact";
 
 /**
  * Region anchors in world space: the centre of each region's composition along one gently curving route (§B.0).
- * Neighbours sit 550 to 750 units apart, so only the current and next regions fall inside the far plane.
+ * Neighbours sit 280 to 750 units apart. Origin sits off the Arrival's line of sight, between it and Education.
+ * Contact moved out by (810, 0, −880) in Phase 7 to make room for Achievements and Beyond; its keyframes moved with it,
+ * so its framing is unchanged.
  */
 export const REGION_ANCHORS = {
   arrival: [0, 0, 0],
+  origin: [200, 40, -190],
   education: [320, -20, -480],
   experience: [780, -50, -1000],
   projects: [1300, -110, -1600],
   skills: [1760, 30, -2120],
-  contact: [2120, 10, -2560],
+  achievements: [2150, 40, -2560],
+  beyond: [2560, 20, -3020],
+  contact: [2930, 10, -3440],
 } as const satisfies Record<RegionId, readonly [number, number, number]>;
 
 /**
@@ -99,6 +115,9 @@ export const KEY_LIGHTS = {
   experience: { direction: [-0.45, 0.5, 0.75], class: "B" },
   projects: { direction: [0, 1, 0], class: "G" },
   skills: { direction: [0, 0, 1], class: "A" },
+  origin: { direction: [0.55, 0.45, 0.7], class: "G" },
+  achievements: { direction: [-0.4, 0.65, 0.65], class: "G" },
+  beyond: { direction: [0.35, 0.55, 0.75], class: "K" },
   contact: { direction: [0.5, 0.45, 0.75], class: "F" },
 } as const satisfies Record<RegionId, { direction: readonly [number, number, number]; class: string }>;
 

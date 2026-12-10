@@ -1,27 +1,36 @@
 import {
+  AchievementBlock,
   CertificationBlock,
   EducationBlock,
   ExperienceBlock,
+  InterestBlock,
   LeadershipBlock,
+  LeetcodeLine,
   ProjectBlock,
   SkillBlock,
 } from "@/components/content/blocks";
+import { FeaturedRepos } from "@/components/content/github";
 import { DataLink, textLinkClass } from "@/components/content/primitives";
 import { CopyEmailButton } from "@/components/ui/CopyEmailButton";
 import { EnterButton } from "@/components/ui/EnterButton";
 import { FocusButton } from "@/components/ui/FocusButton";
 import { SceneJump } from "@/components/ui/SceneJump";
-import { links, profile, resume } from "@/data";
+import { links, originMarkers, profile, resume } from "@/data";
 import { formatDay } from "@/lib/content/format";
-import { focusId, type FocusKind } from "@/lib/content/ids";
+import { focusId, markerId, type FocusKind, type PlateGroup } from "@/lib/content/ids";
 import { headingId, journeyScenes } from "@/lib/content/journey";
+import { VIOLIN_TUNING } from "@/lib/procedural/instruments";
 import { focusTargetById } from "@/lib/world/layout";
-import type { Scene } from "@/types/content";
+import { TBD, type Scene, type SceneId } from "@/types/content";
+import type { ReactNode } from "react";
 import { DescribeScene, Plate, SceneSection, SECTION_GUTTER } from "./SceneSection";
 
 /**
- * One server component per MVP scene's DOM content (docs/BLUEPRINT.md §O.2). Each renders the content blocks its
- * scene lists in `data/scenes.ts`, from the same blocks Quick View uses.
+ * One server component per scene's DOM content (docs/BLUEPRINT.md §O.2). Each renders the content blocks its scene
+ * lists in `data/scenes.ts`, from the same blocks Quick View uses.
+ *
+ * `data-marker` ties a DOM element to a decorative object in the universe (lib/content/ids.ts `markerId`): the region
+ * that draws the object highlights both on hover or focus. It is plain markup; the behaviour ships with the region.
  */
 type SceneProps = { scene: Scene };
 
@@ -87,6 +96,58 @@ export function ArrivalSection({ scene }: SceneProps) {
   );
 }
 
+const sceneLabel = (id: SceneId) => journeyScenes.find((s) => s.id === id)?.navLabel ?? id;
+
+/** A row that turns corona while its object in the universe is highlighted (`data-active`, set by the region). */
+const markerRow =
+  "flex min-h-12 w-full items-center justify-between gap-4 py-2 text-starlight transition-colors duration-[var(--duration-micro)] hover:text-corona data-active:text-corona";
+
+function Arrow() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4 shrink-0">
+      <path d="M3 8h9.5M8.5 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.3" />
+    </svg>
+  );
+}
+
+/** Scene 2 (§B Scene 2): orienting facts, each a marker around the home planet and a link to its scene. */
+export function OriginSection({ scene }: SceneProps) {
+  return (
+    <SceneSection scene={scene}>
+      <dl className="grid gap-x-6 gap-y-1 sm:grid-cols-[auto_1fr] sm:gap-y-3">
+        <dt className="text-sm text-dust sm:pt-0.5">{scene.copy.focusLabel}</dt>
+        <dd className="max-sm:mb-3">{profile.currentFocus}</dd>
+        {profile.location !== TBD && (
+          <>
+            <dt className="text-sm text-dust sm:pt-0.5">{scene.copy.locationLabel}</dt>
+            <dd>{profile.location}</dd>
+          </>
+        )}
+      </dl>
+      <div className="space-y-3">
+        <h3 className="text-lg font-medium text-starlight">{scene.copy.markersHeading}</h3>
+        <ul className="divide-y divide-blue-giant/30 border-y border-blue-giant/30">
+          {originMarkers.map((m) => (
+            <li key={m.id}>
+              <SceneJump to={m.targetSceneId} marker={markerId.origin(m.id)} className={markerRow}>
+                {/* Named from its content, not aria-label, so the visible words stay in the name (WCAG 2.5.3). */}
+                <span>
+                  {m.label}
+                  <span className="sr-only">, in {sceneLabel(m.targetSceneId)}</span>
+                </span>
+                <span aria-hidden="true" className="flex items-center gap-2 text-sm text-dust">
+                  {sceneLabel(m.targetSceneId)}
+                  <Arrow />
+                </span>
+              </SceneJump>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </SceneSection>
+  );
+}
+
 export function EducationSection({ scene }: SceneProps) {
   return (
     <SceneSection scene={scene}>
@@ -123,6 +184,83 @@ export function SkillsSection({ scene }: SceneProps) {
   return (
     <SceneSection scene={scene}>
       <SkillBlock level={3} />
+    </SceneSection>
+  );
+}
+
+/** A block of the Achievements panel tied to one group of plates on the observatory ring. */
+function PlateBlock({ group, heading, children }: { group: PlateGroup; heading?: string; children: ReactNode }) {
+  return (
+    <div
+      data-marker={markerId.plates(group)}
+      className="-ml-4 space-y-3 border-l border-transparent pl-4 transition-colors duration-[var(--duration-micro)] data-active:border-corona"
+    >
+      <h3 className="text-lg font-medium text-starlight">{heading}</h3>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * Scene 7 (§B Scene 7): service and LeetCode here; academic results and leadership are listed in their own scenes
+ * (owner, 2026-12-10), so their blocks point there. The ring shows plates for all four groups.
+ */
+export function AchievementsSection({ scene }: SceneProps) {
+  const pointer = (to: SceneId, note?: string) => (
+    <p>
+      {note}{" "}
+      <SceneJump to={to} className={textLinkClass}>
+        Go to {sceneLabel(to)}
+      </SceneJump>
+    </p>
+  );
+  return (
+    <SceneSection scene={scene}>
+      <PlateBlock group="service" heading={scene.copy.serviceHeading}>
+        <AchievementBlock surface="universe" />
+      </PlateBlock>
+      <PlateBlock group="competitive" heading={scene.copy.competitiveHeading}>
+        <LeetcodeLine />
+      </PlateBlock>
+      <FeaturedRepos level={3} />
+      <PlateBlock group="academic" heading={scene.copy.academicHeading}>
+        {pointer("education", scene.copy.academicNote)}
+      </PlateBlock>
+      <PlateBlock group="leadership" heading={scene.copy.leadershipHeading}>
+        {pointer("experience", scene.copy.leadershipNote)}
+      </PlateBlock>
+    </SceneSection>
+  );
+}
+
+/**
+ * Scene 8 (§B Scene 8): the interests, and four buttons that pluck the strings in the universe. The buttons exist only
+ * while the 3D view runs (`data-needs-3d`); the Beyond region gives them their action (`data-pluck`).
+ */
+export function BeyondSection({ scene }: SceneProps) {
+  const labelId = `${scene.id}-pluck-label`;
+  return (
+    <SceneSection scene={scene}>
+      <InterestBlock surface="universe" />
+      <div role="group" aria-labelledby={labelId} data-needs-3d className="space-y-2">
+        <p id={labelId} className="text-sm text-dust">
+          {scene.copy.pluckLabel}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {VIOLIN_TUNING.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              data-pluck={t.id}
+              data-marker={markerId.string(t.id)}
+              aria-label={`Pluck the ${t.note} string`}
+              className="inline-flex min-h-11 min-w-11 items-center justify-center border border-blue-giant/50 px-3 text-starlight transition-colors duration-[var(--duration-micro)] hover:border-corona hover:text-corona data-active:border-corona data-active:text-corona"
+            >
+              {t.note}
+            </button>
+          ))}
+        </div>
+      </div>
     </SceneSection>
   );
 }
@@ -168,12 +306,15 @@ export function ContactSection({ scene }: SceneProps) {
   );
 }
 
-/** Scene id → its section component. Scenes without one (stretch, Phase 7) are not rendered yet. */
-export const SECTION_BY_SCENE: Partial<Record<Scene["id"], (props: SceneProps) => React.JSX.Element>> = {
+/** Scene id → its section component. */
+export const SECTION_BY_SCENE: Record<SceneId, (props: SceneProps) => React.JSX.Element> = {
   arrival: ArrivalSection,
+  origin: OriginSection,
   education: EducationSection,
   experience: ExperienceSection,
   projects: ProjectsSection,
   skills: SkillsSection,
+  achievements: AchievementsSection,
+  beyond: BeyondSection,
   contact: ContactSection,
 };

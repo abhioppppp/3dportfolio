@@ -1,4 +1,4 @@
-import type { Color, IUniform, Texture } from "three";
+import type { Color, IUniform, Texture, Vector2 } from "three";
 import { simplexNoise } from "./noise";
 
 /**
@@ -7,6 +7,7 @@ import { simplexNoise } from "./noise";
  * - default: live, drifting slowly (High tier, up to 4 octaves);
  * - `NEBULA_BAKE`: the same field rendered once into a render target (Medium 1024², Low 512²), linear colour;
  * - `NEBULA_BAKED`: draws that texture with a slow UV drift, so lower tiers pay one texture fetch per pixel.
+ * Scene 8 reuses it in warm tones with a slow swell (`uPulse`, the bowing rhythm).
  */
 export interface NebulaUniforms {
   [name: string]: IUniform;
@@ -18,6 +19,8 @@ export interface NebulaUniforms {
   uIntensity: IUniform<number>;
   uSeed: IUniform<number>;
   uMap: IUniform<Texture | null>;
+  /** Slow swell of the whole wash: x = rate (radians per second), y = depth (0 = steady). */
+  uPulse: IUniform<Vector2>;
 }
 
 export const nebulaVertexShader = /* glsl */ `
@@ -41,6 +44,7 @@ export const nebulaFragmentShader = /* glsl */ `
   uniform float uIntensity;
   uniform float uSeed;
   uniform sampler2D uMap;
+  uniform vec2 uPulse;
   varying vec2 vUv;
 
   ${simplexNoise}
@@ -60,15 +64,16 @@ export const nebulaFragmentShader = /* glsl */ `
   }
 
   void main() {
+    float swell = 1.0 + uPulse.y * sin(uTime * uPulse.x);
     #if defined(NEBULA_BAKE)
       gl_FragColor = vec4(nebula(vUv, 0.0), 1.0);
     #elif defined(NEBULA_BAKED)
       vec2 drift = vec2(sin(uTime * 0.01), cos(uTime * 0.013)) * 0.004;
       vec3 c = texture2D(uMap, vUv + drift).rgb;
-      gl_FragColor = vec4(c * uIntensity * uFade, 1.0);
+      gl_FragColor = vec4(c * uIntensity * swell * uFade, 1.0);
       #include <colorspace_fragment>
     #else
-      gl_FragColor = vec4(nebula(vUv, uTime * 0.006) * uIntensity * uFade, 1.0);
+      gl_FragColor = vec4(nebula(vUv, uTime * 0.006) * uIntensity * swell * uFade, 1.0);
       #include <colorspace_fragment>
     #endif
   }

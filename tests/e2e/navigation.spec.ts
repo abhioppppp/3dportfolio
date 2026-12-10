@@ -23,16 +23,16 @@ test("the scene bar's sheet jumps and closes, and next/previous move one scene",
   await expect(page.locator("#skills-heading")).toBeFocused();
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
 
-  await page.getByRole("button", { name: "Next scene: Contact" }).click();
-  await expect(page.locator("#contact-heading")).toBeFocused();
+  await page.getByRole("button", { name: "Next scene: Achievements" }).click();
+  await expect(page.locator("#achievements-heading")).toBeFocused();
   await page.getByRole("button", { name: "Previous scene: Skills" }).click();
   await expect(page.locator("#skills-heading")).toBeFocused();
 });
 
-test("Enter the universe goes to Education; Back to the start returns", async ({ page }) => {
+test("Enter the universe goes to About; Back to the start returns", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Enter the universe" }).click();
-  await expect(page.locator("#education-heading")).toBeFocused();
+  await expect(page.locator("#origin-heading")).toBeFocused();
   await page.getByRole("link", { name: "Back to the start" }).click();
   await expect(page.locator("#arrival-heading")).toBeFocused();
 });
