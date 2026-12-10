@@ -133,6 +133,16 @@ export const DISTANT_GALAXIES = [
   { offset: [900, -180, -1300], radius: 100, tilt: [-0.7, 1.2, 0.1], seed: 72, share: 0.012 },
 ] as const;
 
+/**
+ * Portrait sheet layout (§L.1, §L.4). Mirrors the `sheet` variant in app/globals.css: same query, and the sheet
+ * line at 55 % of the viewport height (`sheet:pt-[55svh]` in SceneSection).
+ */
+export const SHEET = {
+  query: "(max-aspect-ratio: 4/5)",
+  /** Where a sheet's top edge sits, as a share of the viewport height. */
+  topShare: 0.55,
+} as const;
+
 /** Focus mode (§G.2, §G.4). */
 export const FOCUS = {
   /** Camera distance = object radius ÷ sin(vertical FOV ÷ 2) × this margin. */
@@ -147,6 +157,8 @@ export const FOCUS = {
   releaseScroll: 0.15,
   /** A press counts as a tap or click under this travel, in CSS pixels (§F.4). */
   tapTravelPx: 10,
+  /** …and, for touch and pen, under this duration (§L.5): a held finger is a scroll starting, not a tap. */
+  tapMaxMs: 300,
 } as const;
 
 /** Region life cycle (§F.5). How many neighbours stay mounted is per tier (`mountedRegions` in config/quality.ts). */

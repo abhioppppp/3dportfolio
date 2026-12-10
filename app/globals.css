@@ -1,6 +1,21 @@
 @import "tailwindcss";
 @import "../styles/tokens.css";
 
+/*
+ * Portrait composition (docs/BLUEPRINT.md §L.1, §L.4): at width ÷ height ≤ 0.8 (where the camera's portrait framing
+ * passes its midpoint, CAMERA in config/world.ts) the hero sits in the upper 55 % and plates rise from below like
+ * sheets. Only while the 3D view can show: with it off or unsupported (html[data-scene3d="off"], set by CanvasHost)
+ * the page keeps its plain layout instead of opening windows onto an empty sky. SHEET in config/world.ts mirrors
+ * the query and the 55 %.
+ */
+@custom-variant sheet {
+  @media (max-aspect-ratio: 4/5) {
+    html:not([data-scene3d="off"]) & {
+      @slot;
+    }
+  }
+}
+
 @layer base {
   html {
     background-color: var(--color-void);
@@ -52,6 +67,26 @@
 @layer utilities {
   .tabular {
     font-variant-numeric: tabular-nums;
+  }
+}
+
+/*
+ * Focus mode in portrait (§L.4, §K.6): the focused record becomes the bottom sheet. FocusController brings its article
+ * to the sheet line and marks it; the rest of the plates fade out so the object above is unobstructed. `visibility`
+ * (not opacity) also takes the hidden text out of the Tab order and the accessibility tree until focus is released.
+ * A box-shadow, not padding, extends the article's scrim to the plate's edges, so nothing reflows.
+ */
+@media (max-aspect-ratio: 4/5) {
+  html[data-focus="on"]:not([data-scene3d="off"]) [data-plate] {
+    visibility: hidden;
+    background-color: transparent;
+    border-color: transparent;
+  }
+
+  html[data-focus="on"]:not([data-scene3d="off"]) [data-plate] [data-focused] {
+    visibility: visible;
+    background-color: color-mix(in srgb, var(--color-void) 88%, transparent);
+    box-shadow: 0 0 0 1.25rem color-mix(in srgb, var(--color-void) 88%, transparent);
   }
 }
 

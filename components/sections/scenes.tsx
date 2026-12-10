@@ -39,8 +39,13 @@ const focusAction = (kind: FocusKind) =>
     return target ? <FocusButton id={target.id} label={target.label} /> : null;
   };
 
+/** Full-width plate rows on phones (§K.6, §L.8): easy to hit with a thumb. */
 const primaryButton =
-  "inline-flex min-h-11 items-center border border-corona px-5 text-corona transition-colors duration-[var(--duration-micro)] hover:bg-corona hover:text-void";
+  "inline-flex min-h-11 items-center border border-corona px-5 text-corona transition-colors duration-[var(--duration-micro)] hover:bg-corona hover:text-void max-md:min-h-12 max-md:w-full max-md:justify-center";
+/** A row of profile links that becomes a stack of full-width rows on phones. */
+const linkRows =
+  "flex flex-wrap gap-x-6 max-md:flex-col max-md:divide-y max-md:divide-blue-giant/30 max-md:border-y max-md:border-blue-giant/30";
+const linkRow = "max-md:min-h-12 max-md:w-full";
 
 export function ArrivalSection({ scene }: SceneProps) {
   const next = journeyScenes[journeyScenes.findIndex((s) => s.id === scene.id) + 1];
@@ -48,7 +53,7 @@ export function ArrivalSection({ scene }: SceneProps) {
     <section
       id={scene.id}
       aria-labelledby={headingId(scene.id)}
-      className={`${SECTION_GUTTER} flex flex-col gap-10 pb-24 pt-[18svh]`}
+      className={`${SECTION_GUTTER} flex flex-col gap-10 pb-24 pt-[18svh] sheet:pt-[44svh]`}
       style={{ minHeight: `${scene.scrollLength * 100}svh` }}
     >
       <div className="space-y-6">
@@ -69,10 +74,10 @@ export function ArrivalSection({ scene }: SceneProps) {
             {links.resume.label}
           </a>
         </div>
-        <ul aria-label="Profiles and email" className="flex flex-wrap gap-x-6">
+        <ul aria-label="Profiles and email" className={linkRows}>
           {PROFILE_LINKS.map((l) => (
             <li key={l.label}>
-              <DataLink link={l} />
+              <DataLink link={l} className={linkRow} />
             </li>
           ))}
         </ul>
@@ -141,10 +146,10 @@ export function ContactSection({ scene }: SceneProps) {
           />
         </div>
       </div>
-      <ul aria-label="Profiles" className="flex flex-wrap gap-x-6">
+      <ul aria-label="Profiles" className={linkRows}>
         {RELAY_LINKS.map(([id, l]) => (
           <li key={id}>
-            <DataLink link={l} relay={id} />
+            <DataLink link={l} relay={id} className={linkRow} />
           </li>
         ))}
       </ul>

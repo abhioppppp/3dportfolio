@@ -15,6 +15,8 @@ import { renderGate } from "./engine/renderGate";
 const Experience = dynamic(() => import("./Experience"), { ssr: false });
 
 const MOUNTED: readonly EngineStatus[] = ["loading", "ready"];
+/** No 3D for the rest of the visit (or until Settings changes): the portrait layout closes its windows (globals.css). */
+const NO_SCENE: readonly EngineStatus[] = ["unsupported", "static"];
 
 /**
  * Picks the engine path after mount (docs/BLUEPRINT.md §D.3, §J.5, §L.3). A manual Quality setting wins over the
@@ -82,6 +84,12 @@ export function CanvasHost() {
     }, ENGINE.readyTimeoutMs);
     return () => window.clearTimeout(id);
   }, [engine, canvasKey]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (NO_SCENE.includes(engine)) root.dataset.scene3d = "off";
+    else delete root.dataset.scene3d;
+  }, [engine]);
 
   const onError = useCallback(() => {
     useEnvStore.setState({ engine: "error", engineNote: "The 3D view could not start." });

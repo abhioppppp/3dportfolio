@@ -21,7 +21,8 @@ export const scenes: Scene[] = [
       "A deep star field. At its centre, two thin interlocking rings, one for software engineering and one for AI, turn slowly; where they cross, the light is brightest.",
     camera: {
       landscape: { position: [-10, 9, 66], target: [-20.6, 0, 0.1], hFov: 72 },
-      portrait: { position: [0, -8.7, 95.3], target: [0, -16.2, 1.3], hFov: 64 },
+      // Tilted down so the Core sits in the top quarter, above the title (§L.8: title below the Core).
+      portrait: { position: [0, -8.7, 95.3], target: [0, -34.3, 4.9], hFov: 64 },
       introFrom: { position: [0, 40, 300], target: [-91.3, 0, 14.2], hFov: 72 },
     },
   },

@@ -10,7 +10,8 @@ Phase plan: `docs/BLUEPRINT.md` §Q. Approved decisions: `CLAUDE.md`.
 | 3. Quick View, semantic DOM, a11y, SEO | **Done 2026-12-09.** Screen-reader (NVDA) pass and one budget decision still need you |
 | 4. MVP scenes | **Done 2026-12-10.** Your visual review and real-device frame rates still needed |
 | 5. GitHub and LeetCode | **Done 2026-12-10.** Shows no repositories until you choose them (see below) |
-| 6 to 10 | Not started |
+| 6. Mobile and tablet pass | **Done in emulation 2026-12-10.** Real phones and tablets, and the 10-minute thermal run, still need your devices |
+| 7 to 10 | Not started |
 
 ---
 
@@ -325,3 +326,54 @@ Two changes brought `/` under budget. First, a client island imported `headingId
 ### Notes
 
 - The Vitest "reading 'config'" failure hit twice in a row at the start of this phase (once right after clearing `node_modules/.vitest-cache`), then passed on every later run without changes.
+
+---
+
+## Phase 6: Mobile and tablet pass (done in emulation 2026-12-10)
+
+### What changed
+
+| Area | Files |
+|---|---|
+| Portrait composition (§L.1, §L.4) | `app/globals.css` adds a `sheet:` variant: width ÷ height ≤ 0.8 (where the camera's portrait framing passes its midpoint) while a 3D view can show. Each scene section then opens with a window onto its scene (`sheet:pt-[55svh]` in `SceneSection`): the camera reaches the keyframe as the section's top meets the viewport's, with the hero in the upper 55 % and the plate rising from the sheet line like a bottom sheet. The plate's edge moves to its top, facing the object above. `SHEET` in `config/world.ts` mirrors the query and the 55 % |
+| Arrival (§L.8) | Title below the Core: the portrait keyframe is tilted down about 11° so the Core sits in the top quarter, and the name starts at 44 % of the height |
+| No 3D, no windows | `CanvasHost` sets `html[data-scene3d="off"]` when the 3D view is unsupported or turned off; the page then keeps its plain layout instead of opening windows onto an empty sky |
+| Focus mode in portrait | `FocusController`: the focused record's article moves to the sheet line, whatever started focus (including its own Focus button); the rest of the plates fade out (`visibility`, so hidden text also leaves the Tab order and the accessibility tree until focus is released); the leader line runs up from the sheet's top edge to the object. You can scroll down through the whole article before focus lets go; scrolling up 15 % still releases it |
+| Keeping your place | `lib/animation/anchor.ts` (pure, tested) + `JourneyScroll`: when the width changes (a phone or tablet rotating), the page returns to the same section and the same share of the way through it. The journey also re-measures whenever its height really changes (the windows closing, "Describe this scene" opening), not only on resize |
+| Touch (§L.5) | A tap on an object must also last under 300 ms for touch and pen (`FOCUS.tapMaxMs`), so a finger resting before a scroll never selects anything. The pointer type is read on pointerdown, because some browsers send `click` without one |
+| Phone rows (§K.6) | Below 768 px, primary actions ("Enter the universe", "Download resume") are full-width rows, and the profile links on Arrival and Contact become a stack of full-width rows |
+| Tests | Unit: 142 (adds the anchor maths). E2E: 68 passed, 10 skipped (adds `mobile.spec.ts`: every control ≥ 44 × 44 px on `/` and `/quick`; no horizontal overflow at 360 px; plates start at the sheet line in portrait; no windows without a 3D view; focus sheet placement, hiding and Esc; reading a long record keeps focus; rotation keeps the place, both ways) |
+
+### Exit criteria (§Q Phase 6)
+
+| Criterion | Result |
+|---|---|
+| ≥ 30 fps sustained on a mid-range phone | **Not measured.** Needs your phone (below). Emulation (412 × 915, touch) picks Low: 12 000 stars, 37 000 galaxy points, DPR ≤ 1.25 |
+| No gesture conflicts | ✔ By design and checked: scrolling is native on touch (no Lenis); the canvas never captures touches (events are read from `document.body`, the canvas layer has `pointer-events: none`), so vertical and horizontal pans and pinch-zoom all stay the browser's; no drag-to-orbit on touch; pinch-zoom is not disabled in the viewport settings. Taps must be short and still |
+| All touch targets ≥ 44 px | ✔ e2e on `/` and `/quick` at phone width. The audit found none smaller before this phase (only the visually hidden skip link, which grows when focused) |
+| 360 px width | ✔ e2e: no horizontal overflow on either page |
+| Rotation | ✔ e2e, portrait → landscape → portrait; camera framing already blends between portrait and landscape keyframes (Phase 2) |
+| Thermal run (10 minutes on a phone) | **Not done.** Needs your phone. A sustained drop already steps quality down: the frame-rate monitor samples whenever the scene is drawing, lowers the DPR first, then the tier, then pauses 3D (§L.3, §L.7) |
+| Bundle sizes (gzip level 9) | ✔ `/` 183.7 KB (≤ 185), `/quick` 173.7 KB (unchanged) |
+
+Checked by eye in emulation: every keyframe at 390 × 844 and 820 × 1180 (portrait) and 1180 × 820 (landscape tablet, which uses the desktop layout with Medium and touch rules, as §L.6 says), plus focus mode on a phone.
+
+### Differences from the blueprint
+
+- **Portrait tablets use bottom sheets too**, not side plates (§L.6). At 820 × 1180 the portrait keyframes put the hero in the upper part of the screen, so a side plate would cover it; the sheet keeps both visible.
+- **Second camera stops in portrait arrive under the plate.** Experience and Projects have two stops each; in portrait the second comes while you are reading the plate, so it shows through the scrim rather than in a window. A per-record window (one station or planet per screen, §L.8) is possible but changes the pacing; I left it for your review.
+- **Not built (§L.8):** Skills one category at a time, and Experience one station per screen. In emulation the full constellation field and the two-station view read clearly above the sheet, so I'd rather decide these with you after you've seen them on a phone. Also not built: the optional horizontal swipe between objects in focus mode; Previous and Next do it.
+- **No `touch-action: pan-y` wrapper.** It isn't needed: the canvas layer never receives touches, so nothing can turn a swipe into a 3D gesture.
+- **Half-rate ambient animation on Low (§L.7) is dropped.** Idle sleep (Phase 2) already stops drawing when nothing is moving, so ambient motion never keeps a phone busy on its own.
+- **The focus bar overlaps the bottom of a sheet article** until you scroll a little. The bar sits above the scene bar; both stay for one-handed reach.
+
+### Still needed from you
+
+1. **Your phone (≈ 15 minutes).** `npm run build && npm run start`, then open `http://<your computer's LAN address>:3000/?debug=1` on the phone, on the same Wi-Fi. (a) Scroll the whole journey and tell me how it looks and feels. (b) If you can connect it to Chrome's remote DevTools (Android) or Safari's Web Inspector (iPhone), read the `[engine] … fps drawn` line while scrolling: it should hold ≥ 30. (c) Leave it scrolling slowly for about 10 minutes and tell me if it gets hot or stutters (the thermal run). (d) Rotate it once mid-page.
+2. A tablet, if you have one: the same, in both orientations.
+3. Still open from earlier phases: the Phase 4 visual review (now also on a phone), the NVDA pass, the `/quick` budget decision, the featured repos, and the domain.
+
+### Notes
+
+- A ResizeObserver reports once when it starts. The first version refreshed ScrollTrigger on that report, which reset the scroll position and cut short smooth jumps (two navigation e2e tests caught it). It now refreshes only on a real change of height.
+- `next start` launched through `npx` outlived its background task on Windows and kept serving a stale build on port 3220; it was stopped by process id. Starting `node node_modules/next/dist/bin/next start` directly avoids this.
