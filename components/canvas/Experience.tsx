@@ -2,6 +2,7 @@
 
 import { lazy, Suspense, useCallback, useEffect, useRef } from "react";
 import { Canvas, type RootState } from "@react-three/fiber";
+import { features } from "@/config/features";
 import { colors } from "@/config/tokens";
 import { QUALITY_TIERS, type RenderTier } from "@/config/quality";
 import { CAMERA, ENGINE, STARFIELD } from "@/config/world";
@@ -66,7 +67,7 @@ export default function Experience() {
   const autoQuality = useSettingsStore((s) => s.quality === "auto");
   const settings = QUALITY_TIERS[tier];
   // `?debug=1&post=0` turns the effects off for side-by-side review.
-  const postEffects = settings.postProcessing && debugParam("post") !== "0";
+  const postEffects = features.postProcessing && settings.postProcessing && debugParam("post") !== "0";
   // Fixed when the context is created, so it follows the tier the engine started with. With post-processing the
   // composer multisamples its own buffers, and an antialiased canvas would only cost memory.
   const antialias = settings.antialias && !postEffects;

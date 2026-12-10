@@ -1,0 +1,73 @@
+# Phase 10 (blueprint §Q): every push and pull request runs the same gates as `npm run check`, then the production
+# build, the bundle budgets, the Playwright suite (desktop and mobile Chromium, Firefox for sound) and Lighthouse CI.
+# GitHub details come from the committed snapshot (GITHUB_FETCH=off), so CI never depends on the GitHub API.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  GITHUB_FETCH: "off"
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      # @lhci/cli needs Node 22.19 or later.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.x"
+          cache: npm
+
+      - run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Bundle budgets
+        run: npm run budgets
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium firefox
+
+      - name: End-to-end tests
+        run: npx playwright test
+        env:
+          CI: "true"
+          E2E_SKIP_BUILD: "1"
+
+      - name: Lighthouse CI
+        run: npm run lhci
+
+      - name: Upload reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: |
+            test-results/
+            .lighthouseci/
+          retention-days: 14
+          if-no-files-found: ignore

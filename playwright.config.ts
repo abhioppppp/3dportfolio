@@ -25,7 +25,8 @@ export default defineConfig({
     { name: "desktop-firefox", use: { ...devices["Desktop Firefox"] }, testMatch: /audio\.spec\.ts/ },
   ],
   webServer: {
-    command: `npm run build && npm run start -- -p ${PORT}`,
+    // CI builds once before the suite (E2E_SKIP_BUILD); locally the suite builds for itself so it never tests stale code.
+    command: process.env.E2E_SKIP_BUILD ? `npm run start -- -p ${PORT}` : `npm run build && npm run start -- -p ${PORT}`,
     url: BASE_URL,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
