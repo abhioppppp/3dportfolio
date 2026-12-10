@@ -17,6 +17,8 @@ export interface CameraPath {
   landscape: OrientationPath;
   portrait: OrientationPath;
   intro?: CameraPose;
+  /** The last scene's ending overview (Phase 9). */
+  outro?: CameraStop;
 }
 
 export interface PoseSample {
@@ -50,6 +52,7 @@ export function buildCameraPath(scenes: readonly Scene[]): CameraPath {
     landscape: orientationPath(stops.map((c) => c.landscape)),
     portrait: orientationPath(stops.map((c) => c.portrait)),
     intro: onPath[0]!.camera!.introFrom,
+    outro: onPath[onPath.length - 1]!.camera!.outro,
   };
 }
 
@@ -97,6 +100,17 @@ export function samplePose(path: CameraPath, progress: number, aspect: number, o
   out.hFov = 0;
   addWeighted(path.landscape, u, p, 1 - w, out);
   addWeighted(path.portrait, u, p, w, out);
+  return out;
+}
+
+/** A single stop's pose for a viewport aspect (landscape and portrait weighted as on the path), written into `out`. */
+export function sampleStop(stop: CameraStop, aspect: number, out: PoseSample): PoseSample {
+  const w = portraitWeight(aspect);
+  const l = stop.landscape;
+  const p = stop.portrait;
+  out.position.set(...l.position).multiplyScalar(1 - w).add(scratch.set(...p.position).multiplyScalar(w));
+  out.target.set(...l.target).multiplyScalar(1 - w).add(scratch.set(...p.target).multiplyScalar(w));
+  out.hFov = MathUtils.lerp(l.hFov, p.hFov, w);
   return out;
 }
 

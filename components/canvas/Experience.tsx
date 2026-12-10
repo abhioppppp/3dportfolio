@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef } from "react";
 import { Canvas, type RootState } from "@react-three/fiber";
 import { colors } from "@/config/tokens";
 import { QUALITY_TIERS, type RenderTier } from "@/config/quality";
 import { CAMERA, ENGINE, STARFIELD } from "@/config/world";
-import { isDebug } from "@/lib/debug";
+import { debugParam, isDebug } from "@/lib/debug";
 import { useEnvStore } from "@/stores/env";
 import { useSettingsStore } from "@/stores/settings";
 import { releaseFocus } from "@/stores/focus";
@@ -16,10 +16,14 @@ import { QualityMonitor } from "./engine/QualityMonitor";
 import { RendererStats } from "./engine/RendererStats";
 import { TickerBridge } from "./engine/TickerBridge";
 import { renderGate } from "./engine/renderGate";
+import { JourneyRoute } from "./environment/JourneyRoute";
 import { Starfield } from "./environment/Starfield";
 import { isUiTarget } from "./objects/common";
 import { setActiveMarker } from "./objects/markers";
 import { FrameUniforms, Regions } from "./regions/Regions";
+
+/** High tier only (§F.6): its own chunk, so other tiers never download `postprocessing`. */
+const PostEffects = lazy(() => import("./engine/PostEffects"));
 
 function handleContextLoss(event: Event) {
   // Unmounting (Settings "Off", a quality change) forces a context loss on purpose: that is not a failure.
@@ -60,8 +64,12 @@ export default function Experience() {
   const finePointer = useEnvStore((s) => s.finePointer);
   // §L.3: Auto never overrides a manual choice, so measurement only adapts in Auto.
   const autoQuality = useSettingsStore((s) => s.quality === "auto");
-  // Antialias is fixed when the context is created; it follows the tier the engine started with.
   const settings = QUALITY_TIERS[tier];
+  // `?debug=1&post=0` turns the effects off for side-by-side review.
+  const postEffects = settings.postProcessing && debugParam("post") !== "0";
+  // Fixed when the context is created, so it follows the tier the engine started with. With post-processing the
+  // composer multisamples its own buffers, and an antialiased canvas would only cost memory.
+  const antialias = settings.antialias && !postEffects;
 
   useEffect(() => {
     renderGate.idleSleepMs = reducedMotion ? 0 : settings.idleSleepMs;
@@ -84,7 +92,7 @@ export default function Experience() {
     <Canvas
       frameloop="never"
       dpr={[settings.dpr[0], dpr]}
-      gl={{ antialias: settings.antialias, alpha: false, stencil: false, powerPreference: "high-performance" }}
+      gl={{ antialias, alpha: false, stencil: false, powerPreference: "high-performance" }}
       camera={{ near: CAMERA.near, far: CAMERA.far, fov: 50, position: [0, 0, 0] }}
       onCreated={onCreated}
       eventSource={document.body}
@@ -99,7 +107,13 @@ export default function Experience() {
       <FrameUniforms twinkle={!reducedMotion} />
       <Starfield count={settings.starfieldPoints} twinkle={reducedMotion ? 0 : STARFIELD.twinkle} />
       <Regions tier={tier} />
+      <JourneyRoute />
       <FocusController />
+      {postEffects && (
+        <Suspense fallback={null}>
+          <PostEffects />
+        </Suspense>
+      )}
       <QualityMonitor tier={tier} enabled={autoQuality && !reducedMotion} />
       {isDebug() && <RendererStats />}
     </Canvas>

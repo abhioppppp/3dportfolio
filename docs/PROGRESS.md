@@ -13,7 +13,8 @@ Phase plan: `docs/BLUEPRINT.md` §Q. Approved decisions: `CLAUDE.md`.
 | 6. Mobile and tablet pass | **Done in emulation 2026-12-10.** Real phones and tablets, and the 10-minute thermal run, still need your devices |
 | 7. Stretch scenes | **Done 2026-12-10.** About, Achievements and Beyond technology; your visual review still needed |
 | 8. Audio | **Done 2026-12-10.** Synthesised; on by default since your follow-up the same day. Safari needs a real Mac or iPhone; the violin phrase waits for your recording |
-| 9 to 10 | Not started |
+| 9. Polish | **Done 2026-12-10, pending your visual review.** Bloom + Vignette on High, the route-reveal ending, the intro starts on the first frame, a shader NaN fix |
+| 10. Production hardening | Not started |
 
 ---
 
@@ -490,3 +491,46 @@ Also in this phase, at your request: **the typeface is now Hanken Grotesk** inst
 - Importing one constant from `config/audio.ts` into the settings store put the whole file into the route's initial JS (Turbopack didn't drop the unused exports). The volume default now lives in `stores/settings.ts`.
 - **Flaky 3D e2e tests under load.** With software GL and several workers, three 3D tests failed once each in full runs: the GPU budget walk (a sample counted about twice the points), a route-map jump, and the mobile focus walk. Each passes repeatedly on its own (`--workers=1`). None touch sound. A full run with `--workers=2` had one such failure. Worth making these wait for a settled frame in Phase 10.
 - `npx playwright install firefox` is needed once on a new machine (or in CI) for the Firefox project.
+
+---
+
+## Phase 9: Polish (done 2026-12-10, pending your visual review)
+
+### What exists now
+
+| Area | Files |
+|---|---|
+| Bloom + Vignette (High only, T-09) | `components/canvas/engine/PostEffects.tsx`, settings in `config/world.ts` `POST_EFFECTS`. One new dependency, **`postprocessing` ~6.39.6** (its peer range caps three `<0.188`, which matches our pin). Loaded as its own chunk only when the tier is High, so Medium, Low and phones never download it. Scene → half-float, 4× multisampled buffer → one effect pass (Bloom with mipmap blur, high threshold, + Vignette) → screen. The canvas itself drops antialiasing on High, since the composer multisamples |
+| Same look, plus glow | Inside a normal render target three tone-maps nothing and blends additive points in linear light, so a standard composer made the galaxy and nebula dimmer and greyer. `renderLikeScreen` makes three render into the buffer exactly as it renders to the screen (per-material ACES, sRGB-encoded before blending), so High matches the other tiers and only adds glow. Compared frame by frame with `?debug=1&post=0`, a debug-only switch you can use too. It relies on how three 0.187 picks output settings; the comment says what to re-check on a three upgrade |
+| NaN fix (all tiers) | With bloom on, Experience, Projects and Beyond went fully black. Some shaders took `pow()` of a value that can dip just below zero (MSAA samples outside a triangle, or `1 - abs(dot)` rounding), which gives NaN; on screen a NaN pixel is just black, but bloom's blur spreads it over the frame. Every `pow` base is now guarded (`shaders/bodies.ts`, `instruments.ts`, `planet.ts`), and `tests/unit/shaders.test.ts` fails on an unguarded one |
+| Route-reveal ending (§A, §F.2) | `components/canvas/environment/JourneyRoute.tsx`, `lib/procedural/route.ts` (pure, tested), `shaders/route.ts`, the Contact scene's `camera.outro` in `data/scenes.ts`, `ENDING` in `config/world.ts`. Contact is one viewport longer (`scrollLength` 2.2). Over that last stretch the scroll pulls the camera back to an overview and a faint `blue-giant` line through every scene lights from Arrival to Contact, a node at each scene and a `corona` head, the 3D twin of the route map. Landscape: a side view, the route left to right like a timeline, clear of the route map. Portrait: looking back from above Contact, the route running up the screen. Hidden during the journey, so no earlier composition changes. Two draw calls. Reduced motion: the camera cuts to the overview past the middle of that stretch |
+| Intro | `components/canvas/camera/IntroController.tsx`: the camera holds the opening pose from mount and the 6 s push-in starts on the first drawn frame, as the canvas fades in. Before, it started at mount, so shader compiles and the invisible canvas ate its first second. Any scroll, key or press before or during it still ends it |
+| Tests | Unit 193 (adds `ending.test.ts`: the ending range and easing, the route generator, the overview keeps every scene in front of the camera and inside the far plane and, in landscape, inside the frame; `shaders.test.ts`). E2E adds: the ending pulls the camera to the overview at the bottom and gives it back on scrolling up; under reduced motion it cuts there |
+
+### Exit criteria (§Q Phase 9)
+
+| Criterion | Result |
+|---|---|
+| High-tier visuals approved by you | **Waiting for you** (below) |
+| Budgets still met | ✔ **GPU, High with effects** (this laptop's GPU, 1440 × 900, every scene and the ending): at most 54 draw calls (budget 100, Experience), 250 663 points (260 000), 136 465 triangles (500 000). The bloom passes are counted: `renderer.info` now covers the whole frame. **Bundles (gzip 9):** `/` 184.3 KB (≤ 185; +0.2 KB, the ending and the intro change), `/quick` 173.7 KB (unchanged); `postprocessing` is a separate chunk fetched only on High |
+| Tests | ✔ Unit 193. E2E 113 passed in a full run (13 skipped by design); the one failure was my new ending test comparing a phone against the landscape pose, fixed and rerun (canvas spec 18/18) |
+
+### Differences from the blueprint
+
+- **`postprocessing` directly, not `@react-three/postprocessing`.** The wrapper also pulls in `n8ao` and `maath` for effects we don't use, and a 60-line composer fits our GSAP-driven render loop (`frameloop="never"`) more simply. One dependency instead of three.
+- **No ToneMapping effect.** §F.6 implied the composer would tone-map at the end; that changed the look (see "Same look, plus glow").
+- **The route line runs through the scenes, not along the camera path** (§F.2 said "a line along the camera path curve"). The camera path weaves above and beside each scene; a line through the scenes themselves reads as the route you travelled and matches the route map. It reveals with the ending's scroll, not as you travel, so earlier scenes are untouched.
+- **The camera's far plane is 7000** (was 3000) so the overview reaches Arrival. Nothing else is far enough away to notice.
+- **Not done: an Arrival poster image** (§J.2 stage 0). The poster is still the plain void colour the canvas fades in over. A real still would need a rendered capture of the scene, which belongs with your visual sign-off.
+
+### Still needed from you
+
+1. **Look at High.** Settings → Quality → High (or a desktop that picks it). Compare with `?debug=1&post=0` if you like. Every bloom and vignette value is one number in `config/world.ts` `POST_EFFECTS`.
+2. **Scroll to the very bottom** on a laptop and a phone: the pull-back and the lit route. The framing is in `data/scenes.ts` (Contact `outro`), the timing in `ENDING`.
+3. Still open from earlier phases: listen to the sound, Safari on a Mac or iPhone, real-device frame rates and the thermal run, the NVDA pass, the `/quick` budget decision, featured repos, the domain, the violin recording.
+
+### Notes
+
+- Pre-existing, seen in Chromium's console on every tier: `GL_INVALID_VALUE: glGetProgramiv: Program object expected` a few times while scrolling fast. It looks like a region unmounting while its `compileAsync` is still running. Harmless so far; worth a look in Phase 10.
+- The Vitest "reading 'config'" startup failure came several times in a row this phase. Clearing `node_modules/.vitest-cache` did not help; rerunning or `--maxWorkers=4` did.
+

@@ -1,15 +1,18 @@
 "use client";
 
 import { useEffect } from "react";
-import { DWELL_FRACTION, FLIGHT_EASE } from "@/config/world";
+import { DWELL_FRACTION, ENDING, FLIGHT_EASE } from "@/config/world";
 import { anchorAt, offsetFor, type ScrollAnchor, type SectionBox } from "@/lib/animation/anchor";
 import { cameraRig } from "@/lib/animation/cameraRig";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/animation/gsap";
 import {
   buildJourneySegments,
+  endingAt,
+  endingRange,
   holdKeyframe,
   JOURNEY_ID,
   progressAt,
+  type EndingRange,
   type JourneySection,
   type JourneySegment,
 } from "@/lib/animation/journey";
@@ -105,7 +108,8 @@ function useLayoutGuards() {
  * Scroll is the single source of camera progress (docs/BLUEPRINT.md §D.4, §G.5). One ScrollTrigger spans the
  * journey; on every refresh it re-measures the sections, and on every update it maps the scroll offset to camera
  * progress (dwell, then an eased flight). Under reduced motion (system or Settings) there are no flights: the
- * camera cuts to the keyframe of the section in view (§M.5). Works whether or not the canvas loads.
+ * camera cuts to the keyframe of the section in view (§M.5). The same scroll drives the route-reveal ending
+ * (`cameraRig.ending`). Works whether or not the canvas loads.
  */
 export function JourneyScroll() {
   const motion = useSettingsStore((s) => s.motion);
@@ -120,6 +124,21 @@ export function JourneyScroll() {
         cameraRig.snap = reduce;
 
         if (reduce) {
+          // No pull-back flight: past the middle of the ending, the camera cuts to the overview (§M.5).
+          let range: EndingRange | null = null;
+          const updateEnding = (scroll: number) => {
+            cameraRig.ending = endingAt(range, scroll) >= 0.5 ? 1 : 0;
+          };
+          ScrollTrigger.create({
+            trigger: `#${JOURNEY_ID}`,
+            start: "top top",
+            end: "bottom bottom",
+            onRefresh: (self) => {
+              range = endingRange(measure(self.start, self.end), self.end, window.innerHeight, ENDING.startAfterViewports);
+              updateEnding(self.scroll());
+            },
+            onUpdate: (self) => updateEnding(self.scroll()),
+          });
           const sections = measure(0, Number.POSITIVE_INFINITY);
           for (const scene of journeyScenes) {
             ScrollTrigger.create({
@@ -136,15 +155,19 @@ export function JourneyScroll() {
 
         const ease = gsap.parseEase(FLIGHT_EASE);
         let segments: JourneySegment[] = [];
+        let range: EndingRange | null = null;
         const update = (scroll: number) => {
           cameraRig.progress = progressAt(segments, scroll, ease);
+          cameraRig.ending = endingAt(range, scroll);
         };
         ScrollTrigger.create({
           trigger: `#${JOURNEY_ID}`,
           start: "top top",
           end: "bottom bottom",
           onRefresh: (self) => {
-            segments = buildJourneySegments(measure(self.start, self.end), self.end, DWELL_FRACTION);
+            const sections = measure(self.start, self.end);
+            segments = buildJourneySegments(sections, self.end, DWELL_FRACTION);
+            range = endingRange(sections, self.end, window.innerHeight, ENDING.startAfterViewports);
             update(self.scroll());
           },
           onUpdate: (self) => update(self.scroll()),

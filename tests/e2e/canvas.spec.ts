@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { GPU_BUDGETS } from "@/config/budgets";
 import { QUALITY_TIERS, type RenderTier } from "@/config/quality";
+import { CAMERA } from "@/config/world";
+import { scenes } from "@/data";
 import { keyframeIndex } from "@/lib/content/journey";
 
 /**
@@ -65,6 +67,28 @@ test("scroll drives the camera to the next keyframe", async ({ page }) => {
   await expect.poll(async () => (await snapshot(page)).settled, { timeout: 25_000 }).toBe(true);
 });
 
+test("the ending pulls the camera back over the whole route at the end of the page, and gives it back", async ({
+  page,
+}) => {
+  const { width, height } = page.viewportSize()!;
+  const aspect = width / height;
+  // In-between aspects blend the two poses; the projects here are fully one or the other.
+  expect(aspect >= CAMERA.landscapeAspect || aspect <= CAMERA.portraitAspect).toBe(true);
+  const stop = scenes.find((s) => s.id === "contact")!.camera!.outro!;
+  const outro = (aspect >= CAMERA.landscapeAspect ? stop.landscape : stop.portrait).position;
+  await page.goto(ENGINE_URL);
+  await waitReady(page);
+  expect((await snapshot(page)).ending).toBe(0);
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect.poll(async () => (await snapshot(page)).ending, { timeout: 10_000 }).toBe(1);
+  await expect
+    .poll(async () => Math.hypot(...(await snapshot(page)).camera.map((c, i) => c - outro[i]!)), { timeout: 25_000 })
+    .toBeLessThan(50);
+  // The Contact plate's top: before the ending starts.
+  await page.evaluate(() => window.scrollTo(0, document.getElementById("contact")!.offsetTop));
+  await expect.poll(async () => (await snapshot(page)).ending, { timeout: 10_000 }).toBe(0);
+});
+
 test("a lost context offers Restore 3D, which brings the canvas back", async ({ page }) => {
   await page.goto(ENGINE_URL);
   await waitReady(page);
@@ -100,5 +124,12 @@ test.describe("reduced motion", () => {
     expect((await snapshot(page)).introBlend).toBe(1);
     await page.evaluate(() => window.scrollTo(0, document.getElementById("education")!.offsetTop));
     await expect.poll(async () => (await snapshot(page)).progress, { timeout: 10_000 }).toBe(keyframeIndex("education"));
+  });
+
+  test("cuts straight to the ending overview at the end of the page", async ({ page }) => {
+    await page.goto(ENGINE_URL);
+    await waitReady(page);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect.poll(async () => (await snapshot(page)).ending, { timeout: 10_000 }).toBe(1);
   });
 });
