@@ -18,6 +18,7 @@ import { colors } from "@/config/tokens";
 import { QUALITY_TIERS } from "@/config/quality";
 import { REGION_ANCHORS } from "@/config/world";
 import { gsap } from "@/lib/animation/gsap";
+import { emitSound } from "@/lib/audio/events";
 import { markerId } from "@/lib/content/ids";
 import { keyArc, violinStrings, type StringId, type StringSpec } from "@/lib/procedural/instruments";
 import {
@@ -141,6 +142,7 @@ function Strings() {
       const i = STRINGS.findIndex((s) => s.id === id);
       const l = levels[i];
       if (!l) return;
+      emitSound({ type: "pluck", string: id });
       gsap.killTweensOf(l, "amp,flash");
       if (!useEnvStore.getState().reducedMotion) {
         l.amp = PLUCK.amplitude;

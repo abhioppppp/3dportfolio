@@ -44,7 +44,7 @@ export function renderTokensCss(t: DesignTokens): string {
   lines.push("}");
   lines.push("");
   lines.push("@theme inline {");
-  lines.push("  --font-sans: var(--font-geologica), ui-sans-serif, system-ui, sans-serif;");
+  lines.push("  --font-sans: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;");
   lines.push("}");
   lines.push("");
   lines.push(":root {");

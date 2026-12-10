@@ -69,7 +69,7 @@ export function ArrivalSection({ scene }: SceneProps) {
         <h1
           id={headingId(scene.id)}
           tabIndex={-1}
-          className="text-display font-light uppercase leading-[0.95] tracking-[var(--display-tracking)]"
+          className="w-min text-display font-light uppercase leading-[0.95] tracking-[var(--display-tracking)]"
         >
           {profile.name}
         </h1>

@@ -1,15 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import { Geologica } from "next/font/google";
+import { Hanken_Grotesk } from "next/font/google";
 import { colors } from "@/config/tokens";
 import { seo } from "@/data";
 import { ANNOUNCER_ID } from "@/lib/a11y/announce";
 import { knownSiteUrl } from "@/lib/seo";
 import "./globals.css";
 
-const geologica = Geologica({
+const sans = Hanken_Grotesk({
   subsets: ["latin"],
   display: "swap",
-  variable: "--font-geologica",
+  variable: "--font-hanken",
 });
 
 const siteUrl = knownSiteUrl();
@@ -36,7 +36,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={geologica.variable}>
+    <html lang="en" className={sans.variable}>
       <body>
         {children}
         {/* The single polite live region (§M.4): explicit changes only, never passive scroll. */}

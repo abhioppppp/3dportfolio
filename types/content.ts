@@ -350,7 +350,6 @@ export interface ResumeData {
 
 export interface AudioSettings {
   defaultEnabled: boolean;
-  masterVolume: number;
 }
 
 export interface Credit {

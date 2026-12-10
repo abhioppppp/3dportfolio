@@ -33,19 +33,21 @@ export const resume: ResumeData = {
   ],
 };
 
-/** T-17: sound is off by default and starts only after a user gesture. Tracks are added in Phase 8. */
+/**
+ * T-17: sound is off by default and starts only after a user gesture. Everything is synthesised (config/audio.ts), so
+ * there are no audio files and no audio credits. The violin phrase for Scene 8 (§I.6) joins when it is recorded.
+ */
 export const audio: AudioSettings = {
   defaultEnabled: false,
-  masterVolume: 0.8,
 };
 
 /** Third-party assets and their licences. Fonts are listed here once chosen assets ship. */
 export const credits: Credit[] = [
   {
-    asset: "Geologica typeface",
-    // Designer field of google/fonts ofl/geologica/METADATA.pb, verified 2026-12-09.
-    author: "Monokrom, Sindre Bremnes, Frode Helland",
-    sourceUrl: "https://fonts.google.com/specimen/Geologica",
+    asset: "Hanken Grotesk typeface",
+    // Designer field of google/fonts ofl/hankengrotesk/METADATA.pb, verified 2026-12-10.
+    author: "Alfredo Marco Pradil, Hanken Design Co.",
+    sourceUrl: "https://fonts.google.com/specimen/Hanken+Grotesk",
     licence: "SIL Open Font License 1.1",
   },
 ];

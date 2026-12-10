@@ -1,7 +1,7 @@
 # 3D Portfolio — Project Instructions
 
 An immersive, cinematic personal portfolio built around a genuine real-time 3D environment.
-Status: Phase 7 (stretch scenes: About, Achievements, Beyond technology) done; awaiting the owner's go-ahead for Phase 8 (audio). Also pending: real-device checks (frame rates, thermal run), the visual review of Phases 4 and 7, NVDA pass, featured repos. Current phase, open items and launch blockers: `docs/PROGRESS.md`. Full design: `docs/BLUEPRINT.md` (approved 2026-12-09 with the decisions below).
+Status: Phase 8 (audio, synthesised and opt-in) done, and the typeface changed to Hanken Grotesk (owner, 2026-12-10); awaiting the owner's go-ahead for Phase 9 (polish). Also pending: the violin recording for Scene 8, a Safari check on a real Mac or iPhone, real-device checks (frame rates, thermal run), the visual review of Phases 4 and 7, NVDA pass, featured repos. Current phase, open items and launch blockers: `docs/PROGRESS.md`. Full design: `docs/BLUEPRINT.md` (approved 2026-12-09 with the decisions below).
 
 ## Commands
 
@@ -9,7 +9,7 @@ Status: Phase 7 (stretch scenes: About, Achievements, Beyond technology) done; a
 - `npm run check`: typecheck + lint + unit tests. Run it before calling work done. Vitest sometimes fails every file with "reading 'config'" before any test runs; a rerun passes (see docs/PROGRESS.md, Known issue).
 - `npm run snapshot:github`: refresh `data/snapshots/github.json` from the live API (strict: writes nothing if any repo fails). `GITHUB_TOKEN` optional; `GITHUB_FETCH=off` makes the build use the snapshot only.
 - `npm run tokens`: regenerate `styles/tokens.css` from `config/tokens.ts` (a unit test fails on drift).
-- `npm run test:e2e`: Playwright (Chromium installed locally; builds and starts the app itself on port 3210, `E2E_PORT` overrides it, so it never reuses a stale server on 3000).
+- `npm run test:e2e`: Playwright (Chromium and Firefox installed locally, Firefox for the sound spec only; builds and starts the app itself on port 3210, `E2E_PORT` overrides it, so it never reuses a stale server on 3000).
 
 ## Pinned versions (blueprint §D.6, re-checked 2026-12-09)
 
@@ -78,10 +78,10 @@ Status: Phase 7 (stretch scenes: About, Achievements, Beyond technology) done; a
 
 - MVP scenes: Arrival, Education, Experience (+ leadership), Project Galaxy, Skills (lite), Contact. Stretch order: Beyond Technology, Achievements & Leadership, Origin.
 - Quick View at `/quick`, canonical to `/`, first focusable element on every page, built in Phase 3.
-- Visual direction "Spectral survey" (blueprint §K): palette in `config/tokens.ts`, annotation plates with leader lines, no glassmorphism or gradient washes. Typeface Geologica (OFL, variable `wght` 100–900, plus `SHRP`, `CRSV`, `slnt`) via `next/font`.
+- Visual direction "Spectral survey" (blueprint §K): palette in `config/tokens.ts`, annotation plates with leader lines, no glassmorphism or gradient washes. Typeface Hanken Grotesk (OFL, variable `wght` 100–900) via `next/font`; it replaced Geologica on 2026-12-10 because the owner found Geologica looked heavy.
 - Tailwind v4 with tokens generated into `@theme`. Lenis for fine pointers only, native scroll on touch. No post-processing in the MVP; Bloom + Vignette on the high tier in Phase 9.
 - GitHub: build-time fetch of a curated repo list with a committed snapshot fallback (`lib/integrations/github/`, `data/snapshots/github.json`). Run `npm run snapshot:github` and commit after changing `featuredRepos` or a project's repo link (a unit test fails otherwise). LeetCode: manual values only (its terms forbid scraping).
-- Audio: off by default, opt-in, Web Audio API with no library, synthesized UI tones, a violin phrase recorded by the owner for Scene 8.
+- Audio: off by default, opt-in, Web Audio API with no library. Everything is synthesised (ambience, tones, plucked strings: `config/audio.ts`, `lib/audio/`), so there are no audio files. No `AudioContext` before a gesture; the engine is a chunk loaded on opt-in. Keep `config/audio.ts` out of the initial JS (the volume default lives in `stores/settings.ts` for that reason). A violin phrase recorded by the owner for Scene 8 is still to come.
 - Hosting: Vercel. Domain: TBD. No analytics now. Test tooling: Vitest, Playwright, @axe-core/playwright (Phase 3), @lhci/cli (Phase 10).
 
 ## Animation rules
