@@ -1,24 +1,12 @@
 import type * as Data from "@/data";
 import { TBD } from "@/types/content";
 import { comparePartialDates, isPartialDate } from "./dates";
+import { FORBIDDEN_TEXT } from "./forbidden";
+import { isIsoDay, REPO_NAME, repoFromUrl, repoKey } from "@/lib/integrations/github/model";
 
 export type Content = typeof Data;
 
-/**
- * Text that must never be published: excluded or unverified claims (docs/BLUEPRINT.md §C, owner's
- * answers of 2026-12-09) and private details (decision T-05).
- */
-export const FORBIDDEN_TEXT: { pattern: RegExp; reason: string }[] = [
-  { pattern: /(?:\+?91[\s-]?)?\b[6-9]\d{9}\b/, reason: "phone number (T-05)" },
-  { pattern: /\b(date of birth|DOB|gender)\b/i, reason: "personal detail (T-05)" },
-  { pattern: /\bdocker\b/i, reason: "Docker is not a confirmed skill (C-19)" },
-  { pattern: /\bOCR\b/, reason: "OCR is not part of Megabot (C-08)" },
-  { pattern: /\bembeddings\b/i, reason: "embeddings is not a confirmed skill (C-21)" },
-  { pattern: /professional violinist/i, reason: "use 'classically trained' (C-28)" },
-  { pattern: /district[- ]level/i, reason: "badminton level not claimed (C-30)" },
-  { pattern: /\b230\+/, reason: "stale LeetCode figure (C-27)" },
-  { pattern: /training and placement|\bTnP\b/i, reason: "on-campus resume material is never published (T-05)" },
-];
+export { FORBIDDEN_TEXT };
 
 /** Keys whose values are provenance, not display text. */
 const NON_DISPLAY_KEYS = new Set(["sources"]);
@@ -141,6 +129,26 @@ export function validateContent(c: Content): string[] {
   orders.forEach((o, i) => {
     if (o !== i + 1) err(`scenes: orders must run 1..${orders.length}`);
   });
+
+  // Integrations (§H).
+  const { github, leetcode } = c.integrations;
+  if (github.profileUrl !== `https://github.com/${github.username}`) err("integrations.github: profileUrl does not match username");
+  for (const name of github.featuredRepos) {
+    if (!REPO_NAME.test(name)) err(`integrations.github: "${name}" is not an "owner/repo" name`);
+  }
+  for (const name of duplicates(github.featuredRepos.map(repoKey))) err(`integrations.github: "${name}" is listed twice`);
+  for (const p of c.projects) {
+    if (p.links.repo?.startsWith("https://github.com/") && !repoFromUrl(p.links.repo)) {
+      err(`${p.id}: repo link is not a repository URL (https://github.com/owner/repo)`);
+    }
+  }
+  if (!leetcode.profileUrl.startsWith("https://")) err("integrations.leetcode: profileUrl must be https");
+  if (!Number.isInteger(leetcode.solved) || leetcode.solved < 0) err("integrations.leetcode: solved must be a whole number");
+  if (!isIsoDay(leetcode.asOf)) err(`integrations.leetcode: asOf "${leetcode.asOf}" is not a YYYY-MM-DD date`);
+  const split = leetcode.byDifficulty;
+  if (split && split.easy + split.medium + split.hard !== leetcode.solved) {
+    err("integrations.leetcode: easy + medium + hard must equal solved");
+  }
 
   // External links.
   for (const [id, link] of Object.entries(c.links)) {

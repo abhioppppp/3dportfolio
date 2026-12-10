@@ -97,6 +97,34 @@ describe("validateContent catches problems", () => {
     expect(errors.some((e) => e.includes("C-19"))).toBe(true);
   });
 
+  it("flags bad integration settings (§H)", () => {
+    const withIntegrations = (patch: Partial<Content["integrations"]["github"]>, lc: Partial<Content["integrations"]["leetcode"]> = {}) =>
+      broken((c) => ({
+        ...c,
+        integrations: {
+          github: { ...c.integrations.github, ...patch },
+          leetcode: { ...c.integrations.leetcode, ...lc },
+        },
+      }));
+    expect(withIntegrations({ featuredRepos: ["not a repo"] })).toContain('integrations.github: "not a repo" is not an "owner/repo" name');
+    expect(withIntegrations({ featuredRepos: ["o/r", "O/R"] })).toContain('integrations.github: "o/r" is listed twice');
+    expect(withIntegrations({ profileUrl: "https://github.com/someone-else" })).toContain(
+      "integrations.github: profileUrl does not match username",
+    );
+    expect(withIntegrations({}, { asOf: "2026-13-01" })).toContain('integrations.leetcode: asOf "2026-13-01" is not a YYYY-MM-DD date');
+    expect(withIntegrations({}, { byDifficulty: { easy: 1, medium: 1, hard: 1 } })).toContain(
+      "integrations.leetcode: easy + medium + hard must equal solved",
+    );
+  });
+
+  it("flags a project repo link that is not a repository URL", () => {
+    const errors = broken((c) => ({
+      ...c,
+      projects: c.projects.map((p) => (p.id === "annvaya" ? { ...p, links: { repo: "https://github.com/abhioppppp" } } : p)),
+    }));
+    expect(errors).toContain("annvaya: repo link is not a repository URL (https://github.com/owner/repo)");
+  });
+
   it("every forbidden-text rule has a reason", () => {
     for (const rule of FORBIDDEN_TEXT) expect(rule.reason.length).toBeGreaterThan(0);
   });

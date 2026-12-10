@@ -17,6 +17,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "tokens": "node --experimental-strip-types scripts/generate-tokens.ts",
+    "snapshot:github": "node --experimental-strip-types scripts/snapshot-github.ts",
     "check": "npm run typecheck && npm run lint && npm run test"
   },
   "dependencies": {
