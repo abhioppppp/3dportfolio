@@ -20,6 +20,9 @@ export default defineConfig({
   projects: [
     { name: "desktop-chromium", use: { ...devices["Desktop Chrome"] } },
     { name: "mobile-chromium", use: { ...devices["Pixel 7"] } },
+    // Autoplay rules differ by engine (§I.1, Phase 8): the sound spec also runs in Firefox. Not WebKit: Playwright's
+    // Windows WebKit has no Web Audio at all, so Safari is checked on a real Mac or iPhone.
+    { name: "desktop-firefox", use: { ...devices["Desktop Firefox"] }, testMatch: /audio\.spec\.ts/ },
   ],
   webServer: {
     command: `npm run build && npm run start -- -p ${PORT}`,

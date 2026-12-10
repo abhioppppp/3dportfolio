@@ -18,8 +18,8 @@ const MOTION: { value: MotionOverride; label: string }[] = [
 ];
 
 /**
- * Settings (§G.6): 3D quality and motion, persisted. Sound joins in Phase 8. A disclosure panel with native radio
- * groups: Esc or a click outside closes it and returns focus to the button.
+ * Settings (§G.6): motion, 3D quality and sound volume, persisted. Sound itself is turned on with its own toggle in the
+ * HUD (§I.1). A disclosure panel with native controls: Esc or a click outside closes it and returns focus to the button.
  */
 export function SettingsMenu() {
   const [open, setOpen] = useState(false);
@@ -30,6 +30,9 @@ export function SettingsMenu() {
   const motion = useSettingsStore((s) => s.motion);
   const setQuality = useSettingsStore((s) => s.setQuality);
   const setMotion = useSettingsStore((s) => s.setMotion);
+  const volume = useSettingsStore((s) => s.volume);
+  const setVolume = useSettingsStore((s) => s.setVolume);
+  const volumeId = useId();
 
   useEffect(() => {
     if (!open) return;
@@ -112,6 +115,23 @@ export function SettingsMenu() {
               </label>
             ))}
           </fieldset>
+          <div className="space-y-2">
+            <label htmlFor={volumeId} className="flex justify-between font-medium text-starlight">
+              Sound volume
+              <span className="tabular font-normal text-dust">{Math.round(volume * 100)}%</span>
+            </label>
+            <input
+              id={volumeId}
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              value={Math.round(volume * 100)}
+              aria-valuetext={`${Math.round(volume * 100)}%`}
+              onChange={(e) => setVolume(Number(e.target.value) / 100)}
+              className="h-8 w-full accent-[var(--color-corona)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-corona"
+            />
+          </div>
         </div>
       )}
     </div>

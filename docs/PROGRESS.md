@@ -12,7 +12,8 @@ Phase plan: `docs/BLUEPRINT.md` §Q. Approved decisions: `CLAUDE.md`.
 | 5. GitHub and LeetCode | **Done 2026-12-10.** Shows no repositories until you choose them (see below) |
 | 6. Mobile and tablet pass | **Done in emulation 2026-12-10.** Real phones and tablets, and the 10-minute thermal run, still need your devices |
 | 7. Stretch scenes | **Done 2026-12-10.** About, Achievements and Beyond technology; your visual review still needed |
-| 8 to 10 | Not started |
+| 8. Audio | **Done 2026-12-10.** Synthesised, opt-in. Safari needs a real Mac or iPhone; the violin phrase waits for your recording |
+| 9 to 10 | Not started |
 
 ---
 
@@ -429,3 +430,55 @@ All nine scenes are now in the journey: Arrival, About (Origin), Education, Expe
 - R3F copies `uniforms` passed as a prop, so the new materials pass them through `args`, like the existing ones.
 - React Compiler's lint (`react-hooks/immutability`) refuses mutating a memoised value after it's been passed to a hook. Per-frame state lives in refs or inside an effect's closure instead.
 - Region chunks load lazily, so focus can already sit on a marker before its listeners exist; `markers.ts` picks it up when it installs (an e2e test caught this).
+
+---
+
+## Phase 8: Audio (done 2026-12-10)
+
+Sound is off by default. The "Sound" toggle in the HUD turns it on, and nothing is created or downloaded until then. Everything you hear is synthesised in the browser, so the site ships no audio files (0 KB of the 1.1 MB budget) and nothing needs a licence or a credit.
+
+Also in this phase, at your request: **the typeface is now Hanken Grotesk** instead of Geologica.
+
+### What exists now
+
+| Area | Files |
+|---|---|
+| Typeface | `app/layout.tsx`: Hanken Grotesk (SIL OFL 1.1, designer Alfredo Marco Pradil and Hanken Design Co., per google/fonts `METADATA.pb`; variable weight 100 to 900) via `next/font`. Credit updated in `data/site.ts`. Its digits are tabular by default, so dates stay aligned. The Arrival name now breaks one word per line at every width (`w-min`), as it did with Geologica |
+| Toggle | `components/ui/SoundToggle.tsx`, loaded after hydration by `SoundIsland.tsx`, so it adds nothing to the route's initial JS. A `<button aria-pressed>` named "Sound" beside Settings, with four small bars (level when on, flat when off). Hidden where the browser has no Web Audio. Not on `/quick` |
+| Opt-in and return visits | `lib/audio/runtime.ts`: the page's one `AudioContext`, created inside the click that turns sound on (plus one silent sample, which older iOS needs). If sound was left on last time, the toggle shows "on" with the hint "Sound resumes on your next click" (also its accessible description), and the context starts on the first click, tap or key press anywhere |
+| Engine | `lib/audio/engine.ts`, a 4.2 KB chunk loaded only after opt-in. Master gain, limiter and a shared synthetic reverb; ambience, UI and scene buses (§I.2). Every level change is a ramp. Turning sound off fades out over 0.3 s and suspends the context. A hidden tab does the same and resumes when it returns |
+| Sounds | `config/audio.ts` (all levels and timings), `lib/audio/synth.ts` (pure generators), `lib/audio/events.ts` (cue rules). **Ambience:** four slowly breathing voices on the violin's open strings an octave down, over a band of drifting noise; it fades in over 2 s. In Beyond it glides over 3 s to a warmer, fuller G major bed and back when you leave. **Focus:** a soft tone, pitched by scene (rising through the journey on a G major pentatonic); releasing focus plays it a fourth lower and quieter. **Scene 8 strings:** every pluck (mouse, tap or button) plays that string, synthesised by Karplus–Strong and tuned within 3 cents. **Contact:** a rising "transmit" glide on any contact link or Copy email. **Arriving at a scene:** a very low swell, at most once every 2.5 s |
+| Reduced motion | No arrival swell, and the transmit glide becomes a plain tone (§I.1). Ambience, focus tones and plucks stay |
+| Settings | "Sound volume" slider (0 to 100 %, default 80 %), saved with your other settings. Output gain is volume squared, which tracks loudness more closely |
+| Tests | Unit: 172 (adds `audio.test.ts`: string tuning at 44.1 and 48 kHz, decay and silent ends, the reverb tail, the seamless noise loop, a tone per scene, the fourth on release, the reduced-motion rules, the warm bed only in Beyond, off by default). E2E: `audio.spec.ts` in Chromium (desktop and mobile) and **Firefox**: no `AudioContext` before a gesture (every context the page creates is counted), on/off/persist, the return-visit hint and first-click start, a hidden tab suspending and resuming, transmit with and without reduced motion, no toggle and no context on `/quick`, no toggle without Web Audio, volume persisting, and (desktop Chromium with 3D) focus tones, plucks and the warm bed |
+
+### Exit criteria (§Q Phase 8)
+
+| Criterion | Result |
+|---|---|
+| No audio before a gesture in any browser | ✔ Chromium and Firefox (e2e counts contexts). **Safari not tested:** Playwright's Windows WebKit has no Web Audio at all, so it can't stand in. Needs a Mac or iPhone (below) |
+| Total audio ≤ 1.1 MB | ✔ 0 KB of audio files. JavaScript: engine chunk 4.2 KB and toggle chunk 1.2 KB, both after first load |
+| Tab hide/show, persistence, reduced-motion rules | ✔ e2e (hiding is simulated by overriding `visibilityState`) |
+| Levels | ✔ Rendered offline in Chromium at the default volume: the bed sits around −26 dB RMS, cues 2 to 4 dB above it, highest peak −7.6 dBFS, no clipping |
+| Bundle sizes (gzip level 9) | ✔ `/` 184.1 KB (≤ 185; +0.2 KB for the volume slider and the island stub), `/quick` 173.7 KB (unchanged) |
+
+### Differences from the blueprint
+
+- **No ambient recording.** §I.3 planned a 60 to 75 s ambient file. The bed is synthesised live instead: no download, no licence, no loop seam, and it can glide between the cold and warm moods instead of crossfading two files.
+- **The violin phrase (§I.6) is not built yet.** It needs your recording. The Scene 8 strings already sound when plucked. When the recording exists, the plan stands: it plays once after 2 s in Beyond, with a "Play the phrase" button, and its analyser drives the strings.
+- **Hint wording** says "click", but a tap or key press works too.
+- **Typeface:** Hanken Grotesk replaces Geologica (§K.3, your request). It was the cleanest of the six candidates compared, and the only one with a true light weight for the name in capitals (Schibsted Grotesk, the blueprint's alternative, starts at 400).
+
+### Still needed from you
+
+1. **Listen.** Turn on Sound, scroll through, focus a project, pluck the strings in Beyond, and press Copy email in Contact. Tell me if anything is too loud, too quiet or grating; every level is one number in `config/audio.ts`.
+2. **Safari:** one check on a Mac or iPhone. Turn sound on, reload (the hint should appear and sound should start on your first tap), and switch tabs and back. On iPhone, Web Audio follows the silent switch.
+3. **The font:** check that Hanken Grotesk fixes what bothered you. Switching to another face is a one-line change in `app/layout.tsx`.
+4. **Your violin recording** for Scene 8 (optional, §I.6): a 30 to 45 s solo phrase.
+5. Still open from earlier phases: real-device frame rates and the thermal run, the NVDA pass, the `/quick` budget decision, the featured repos and the domain.
+
+### Notes
+
+- Importing one constant from `config/audio.ts` into the settings store put the whole file into the route's initial JS (Turbopack didn't drop the unused exports). The volume default now lives in `stores/settings.ts`.
+- **Flaky 3D e2e tests under load.** With software GL and several workers, three 3D tests failed once each in full runs: the GPU budget walk (a sample counted about twice the points), a route-map jump, and the mobile focus walk. Each passes repeatedly on its own (`--workers=1`). None touch sound. A full run with `--workers=2` had one such failure. Worth making these wait for a settled frame in Phase 10.
+- `npx playwright install firefox` is needed once on a new machine (or in CI) for the Firefox project.

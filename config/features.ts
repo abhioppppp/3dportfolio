@@ -5,7 +5,7 @@ export const features = {
   /** T-09: Bloom + Vignette on the high tier, polish phase (Phase 9). */
   postProcessing: false,
   /** T-17: opt-in sound, Phase 8. */
-  audio: false,
+  audio: true,
   /** T-15: build-time GitHub fetch, Phase 5. */
   githubFetch: false,
 } as const;

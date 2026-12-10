@@ -43,7 +43,7 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-geologica), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
 }
 
 :root {

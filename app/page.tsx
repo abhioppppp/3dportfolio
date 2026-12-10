@@ -8,6 +8,7 @@ import { JourneyNav } from "@/components/ui/JourneyNav";
 import { MotionSync } from "@/components/ui/MotionSync";
 import { ScrollIslands } from "@/components/ui/ScrollIslands";
 import { SettingsMenu } from "@/components/ui/SettingsMenu";
+import { SoundIsland } from "@/components/ui/SoundIsland";
 import { JOURNEY_ID } from "@/lib/animation/journey";
 import { journeyScenes } from "@/lib/content/journey";
 import { buildPersonJsonLd, jsonLdScript, knownSiteUrl } from "@/lib/seo";
@@ -37,7 +38,10 @@ export default function HomePage() {
     <>
       <MotionSync />
       <SiteHeader alternate={QUICK_VIEW_LINK}>
-        <SettingsMenu />
+        <div className="flex items-center">
+          <SoundIsland />
+          <SettingsMenu />
+        </div>
       </SiteHeader>
       <JourneyNav scenes={navScenes} />
       <CanvasHost />
