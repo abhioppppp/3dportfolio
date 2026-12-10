@@ -18,8 +18,16 @@ export function isReducedMotion(): boolean {
   return document.documentElement.dataset.motion === "reduce";
 }
 
-/** Scrolls to a document offset: Lenis on fine pointers, native smooth scroll elsewhere, instant under reduced motion. */
-export function scrollToOffset(top: number): void {
+/**
+ * Scrolls to a document offset: Lenis on fine pointers, native smooth scroll elsewhere, instant under reduced motion
+ * or with `immediate` (restoring a place, not travelling).
+ */
+export function scrollToOffset(top: number, { immediate = false }: { immediate?: boolean } = {}): void {
+  if (immediate) {
+    if (lenis) lenis.scrollTo(top, { immediate: true, force: true });
+    else window.scrollTo({ top, behavior: "instant" });
+    return;
+  }
   const reduce = isReducedMotion();
   if (lenis && !reduce) {
     const distance = Math.abs(top - window.scrollY) / window.innerHeight;

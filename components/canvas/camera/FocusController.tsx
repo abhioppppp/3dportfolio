@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { useFrame } from "@react-three/fiber";
 import { MathUtils, PerspectiveCamera, Vector3 } from "three";
 import { breakpoints, motion } from "@/config/tokens";
-import { FOCUS } from "@/config/world";
+import { FOCUS, SHEET } from "@/config/world";
 import { gsap } from "@/lib/animation/gsap";
 import { cameraRig } from "@/lib/animation/cameraRig";
 import { scrollToOffset } from "@/lib/animation/scroll";
@@ -24,18 +24,41 @@ const LEADER_GAP_PX = 10;
 const BRACKET_ARM_PX = 12;
 const OVERLAY_MARGIN_PX = 72;
 
+const sheetQuery = typeof window === "undefined" ? null : window.matchMedia(SHEET.query);
+/** Portrait sheet layout in effect (and the 3D view on, or there would be no focus mode). */
+const isSheet = () => Boolean(sheetQuery?.matches);
+
+/** Marks the focused record for the portrait sheet styles in globals.css; clears every mark when `id` is null. */
+function markFocused(articleId: string | null) {
+  const root = document.documentElement;
+  for (const el of document.querySelectorAll("[data-focused]")) delete (el as HTMLElement).dataset.focused;
+  if (!articleId) {
+    delete root.dataset.focus;
+    return;
+  }
+  const article = document.getElementById(articleId);
+  if (article) article.dataset.focused = "";
+  root.dataset.focus = "on";
+}
+
 /**
  * Focus mode (docs/BLUEPRINT.md §G.2, §G.4). Turns the focus store into camera moves: it tweens
  * `cameraRig.focus.blend` (1.2 s in, 0.8 s back, or a cut under reduced motion) and CameraRig blends the rail pose
  * with the object's focus pose. Released by Esc, by scrolling more than 15 % of the viewport away from where focus
  * began, or by a click on empty space (the Canvas's `onPointerMissed`). Picks and the focus bar also scroll the
  * record's article into view. Each drawn frame it positions the DOM leader line, brackets and hover label.
+ *
+ * Portrait (§L.4): the record's article becomes the bottom sheet. It is brought to the sheet line whatever started
+ * focus, the rest of the plate fades out (globals.css), and the visitor may scroll down through the whole article
+ * before focus lets go.
  */
 export function FocusController() {
   useEffect(() => {
     let tween: gsap.core.Tween | null = null;
     let anchor = window.scrollY;
     let revealUntil = 0;
+    /** Extra downward scroll allowed before release: the part of a sheet article below the screen's bottom edge. */
+    let readRoom = 0;
 
     const blendTo = (value: number, seconds: number, ease: string, onComplete?: () => void) => {
       tween?.kill();
@@ -48,14 +71,17 @@ export function FocusController() {
       tween = gsap.to(cameraRig.focus, { blend: value, duration: seconds, ease, onUpdate: wakeEngine, onComplete });
     };
 
-    const reveal = (target: FocusTarget) => {
+    const reveal = (target: FocusTarget, sheet: boolean) => {
       const article = document.getElementById(target.articleId);
       if (!article) return;
       const rect = article.getBoundingClientRect();
-      const top = Math.max(0, rect.top + window.scrollY - window.innerHeight * REVEAL_AT);
+      const line = window.innerHeight * (sheet ? SHEET.topShare : REVEAL_AT);
+      const top = Math.max(0, rect.top + window.scrollY - line);
+      readRoom = sheet ? Math.max(0, rect.height - window.innerHeight * (1 - SHEET.topShare)) : 0;
       anchor = top;
-      // Already comfortably on screen: no scroll.
-      if (rect.top >= 0 && rect.top < window.innerHeight * 0.5) {
+      // Already comfortably on screen (on the sheet line, in portrait): no scroll.
+      const placed = sheet ? Math.abs(rect.top - line) <= REVEAL_TOLERANCE_PX : rect.top >= 0 && rect.top < window.innerHeight * 0.5;
+      if (placed) {
         anchor = window.scrollY;
         return;
       }
@@ -71,9 +97,13 @@ export function FocusController() {
       if (target) {
         cameraRig.focus.targetId = target.id;
         anchor = window.scrollY;
-        if (s.origin !== "dom") reveal(target);
+        readRoom = 0;
+        markFocused(target.articleId);
+        const sheet = isSheet();
+        if (sheet || s.origin !== "dom") reveal(target, sheet);
         blendTo(1, motion.focus.ms / 1000, motion.focus.ease);
       } else {
+        markFocused(null);
         blendTo(0, motion.release.ms / 1000, motion.release.ease, () => {
           cameraRig.focus.targetId = null;
         });
@@ -89,7 +119,9 @@ export function FocusController() {
         }
         return;
       }
-      if (Math.abs(window.scrollY - anchor) > window.innerHeight * FOCUS.releaseScroll) releaseFocus();
+      const moved = window.scrollY - anchor;
+      const limit = window.innerHeight * FOCUS.releaseScroll;
+      if (moved < -limit || moved > limit + readRoom) releaseFocus();
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && useFocusStore.getState().focusedId) releaseFocus();
@@ -102,6 +134,7 @@ export function FocusController() {
     return () => {
       unsubscribe();
       tween?.kill();
+      markFocused(null);
       window.removeEventListener("scroll", onScroll);
       document.removeEventListener("keydown", onKey);
       cameraRig.focus.blend = 0;
@@ -174,9 +207,16 @@ function drawOverlay(camera: PerspectiveCamera, width: number, height: number) {
     );
     show(brackets);
 
-    const article = width >= breakpoints.lg ? document.getElementById(focused.articleId) : null;
+    const sheet = isSheet();
+    const article = sheet || width >= breakpoints.lg ? document.getElementById(focused.articleId) : null;
     const rect = article?.getBoundingClientRect();
-    if (leader && rect && rect.bottom > OVERLAY_MARGIN_PX && rect.top < height - OVERLAY_MARGIN_PX && rect.right < l) {
+    if (leader && rect && sheet && rect.top > b + LEADER_GAP_PX + LEADER_RUN_PX && rect.top < height - OVERLAY_MARGIN_PX) {
+      // Portrait: up from the sheet's top edge, then across to the object above it.
+      const sx = MathUtils.clamp(circle.x, rect.left + LEADER_RUN_PX, rect.right - LEADER_RUN_PX);
+      const sy = rect.top - LEADER_GAP_PX;
+      leader.setAttribute("points", `${sx},${sy} ${sx},${sy - LEADER_RUN_PX} ${circle.x},${b + LEADER_GAP_PX}`);
+      show(leader);
+    } else if (leader && rect && !sheet && rect.bottom > OVERLAY_MARGIN_PX && rect.top < height - OVERLAY_MARGIN_PX && rect.right < l) {
       const sx = rect.right + LEADER_GAP_PX;
       const sy = MathUtils.clamp(rect.top + 14, OVERLAY_MARGIN_PX, height - OVERLAY_MARGIN_PX);
       const ex = l - LEADER_GAP_PX;

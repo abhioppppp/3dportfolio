@@ -1,7 +1,7 @@
 # 3D Portfolio — Project Instructions
 
 An immersive, cinematic personal portfolio built around a genuine real-time 3D environment.
-Status: Phase 5 (GitHub and LeetCode integrations) done; awaiting the owner's choice of featured repos and go-ahead for Phase 6. Phase 4 visual review, real-device frame rates and an NVDA pass pending. Current phase, open items and launch blockers: `docs/PROGRESS.md`. Full design: `docs/BLUEPRINT.md` (approved 2026-12-09 with the decisions below).
+Status: Phase 6 (mobile and tablet pass) done in emulation; awaiting real-device checks (frame rates, thermal run) and the owner's go-ahead for Phase 7. Also pending: Phase 4 visual review, NVDA pass, featured repos. Current phase, open items and launch blockers: `docs/PROGRESS.md`. Full design: `docs/BLUEPRINT.md` (approved 2026-12-09 with the decisions below).
 
 ## Commands
 
@@ -53,6 +53,7 @@ Status: Phase 5 (GitHub and LeetCode integrations) done; awaiting the owner's ch
 
 - Keep the 3D layer and the DOM layer separate. The `<Canvas>` lives in a `"use client"` component and is loaded with `next/dynamic` (`ssr: false`) behind a lightweight fallback. Server components hold content and SEO.
 - Layout (blueprint §O.1): `app/` routes · `components/sections/` server-rendered scene content · `components/ui/` DOM UI · `components/canvas/` scene (`engine/`, `camera/`, `environment/`, `regions/`, `objects/`) · `shaders/` GLSL as TS template strings · `lib/animation/` GSAP and ScrollTrigger · `lib/procedural/` pure generators · `lib/content/` derived data, validation · `stores/` zustand · `data/` all content · `types/content.ts` schema · `config/` tokens, quality tiers, budgets, flags · `tests/unit`, `tests/e2e` · `public/models`, `public/textures` (optimized assets only).
+- Portrait (width ÷ height ≤ 0.8, `sheet:` variant in `app/globals.css`, `SHEET` in `config/world.ts`): sections open with a window onto the scene and plates rise from 55 % of the height as bottom sheets; focus mode turns the focused article into the sheet. Off when the 3D view is (`html[data-scene3d="off"]`).
 - One persistent fixed `<Canvas>` (`aria-hidden`) behind the document; scenes are regions along one flight path. GSAP's ticker is the single loop and drives R3F with `frameloop="never"` + `advance()`. Prove this in the Phase 2 spike; the fallback is in blueprint §D.2.
 - One component per 3D object or effect, with typed props and no hidden globals. Procedural generators (galaxies, terrain, particle fields) are pure functions that take a seed and parameters and return typed arrays, so they can be tested outside React.
 - Scene content comes from data (projects, sections). Don't hard-code it into meshes.
