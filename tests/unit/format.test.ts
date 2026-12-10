@@ -35,8 +35,18 @@ describe("content formatting", () => {
 });
 
 describe("journey content", () => {
-  it("lists the MVP scenes in order, from Arrival to Contact", () => {
-    expect(journeyScenes.map((s) => s.id)).toEqual(["arrival", "education", "experience", "projects", "skills", "contact"]);
+  it("lists all nine scenes in order, from Arrival to Contact (the stretch scenes joined in Phase 7)", () => {
+    expect(journeyScenes.map((s) => s.id)).toEqual([
+      "arrival",
+      "origin",
+      "education",
+      "experience",
+      "projects",
+      "skills",
+      "achievements",
+      "beyond",
+      "contact",
+    ]);
   });
 
   it("indexes each scene's first keyframe, counting the waypoints of the scenes before it", () => {
@@ -46,12 +56,13 @@ describe("journey content", () => {
       expected += keyframeCount(s);
     }
     expect(keyframeScenes.map((s) => s.id)).toEqual(journeyScenes.map((s) => s.id));
-    expect(keyframeIndex("origin")).toBeNull();
+    expect(keyframeIndex("origin")).toBe(1);
     expect(keyframeCount(journeyScenes.find((s) => s.id === "projects")!)).toBe(2);
+    expect(keyframeCount(journeyScenes.find((s) => s.id === "beyond")!)).toBe(2);
     expect(headingId("education")).toBe("education-heading");
   });
 
-  it("describes only scenes whose region exists", () => {
-    for (const id of builtRegions) expect(journeyScenes.some((s) => s.id === id)).toBe(true);
+  it("describes every scene, since every region exists", () => {
+    expect([...builtRegions].sort()).toEqual(journeyScenes.map((s) => s.id).sort());
   });
 });

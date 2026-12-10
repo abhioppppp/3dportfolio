@@ -11,6 +11,7 @@ import {
   PlaneGeometry,
   Scene,
   ShaderMaterial,
+  Vector2,
   WebGLRenderTarget,
   type Texture,
 } from "three";
@@ -33,6 +34,8 @@ export interface NebulaProps {
   seed: number;
   /** "live" FBM with this many octaves, or baked once into a square texture of this size (§L.2). */
   mode: { mode: "live"; octaves: number } | { mode: "baked"; size: number };
+  /** Slow swell: rate in radians per second and depth (default: steady). Stops with time under reduced motion. */
+  pulse?: readonly [rate: number, depth: number];
 }
 
 /**
@@ -70,6 +73,7 @@ function useBakedNebula(size: number | null, colorA: string, colorB: string, see
         uIntensity: { value: 1 },
         uSeed: { value: seed },
         uMap: { value: null },
+        uPulse: { value: new Vector2(0, 0) },
       },
     });
     const quad = new Mesh(new PlaneGeometry(2, 2), material);
@@ -87,7 +91,7 @@ function useBakedNebula(size: number | null, colorA: string, colorB: string, see
 }
 
 /** A restrained nebula wash on one large additive quad (docs/BLUEPRINT.md §F.2). */
-export function Nebula({ position, rotation, size, colorA, colorB, intensity, seed, mode }: NebulaProps) {
+export function Nebula({ position, rotation, size, colorA, colorB, intensity, seed, mode, pulse = [0, 0] }: NebulaProps) {
   const { fade } = useRegion();
   const baked = useBakedNebula(mode.mode === "baked" ? mode.size : null, colorA, colorB, seed);
 
@@ -101,8 +105,10 @@ export function Nebula({ position, rotation, size, colorA, colorB, intensity, se
       uIntensity: { value: intensity },
       uSeed: { value: seed },
       uMap: { value: baked },
+      uPulse: { value: new Vector2(pulse[0], pulse[1]) },
     }),
-    [fade, mode, colorA, colorB, intensity, seed, baked],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [fade, mode, colorA, colorB, intensity, seed, baked, pulse[0], pulse[1]],
   );
 
   return (

@@ -1,7 +1,8 @@
 import type { Scene } from "@/types/content";
 
 /**
- * The nine scenes in journey order (docs/BLUEPRINT.md §B). MVP set per decision T-07.
+ * The nine scenes in journey order (docs/BLUEPRINT.md §B). MVP set per decision T-07; the three stretch scenes
+ * (`mvp: false`) joined in Phase 7.
  * Camera keyframes are composed around the region anchors in config/world.ts: the hero object sits right of centre
  * in landscape, clear of the plate (§K.4), and in the upper part of the screen in portrait (§L.4). Under reduced
  * motion each scene's main pose is its still composition (§M.5).
@@ -31,12 +32,18 @@ export const scenes: Scene[] = [
     order: 2,
     navLabel: "About",
     heading: "About",
-    copy: {},
+    copy: { focusLabel: "Current focus", locationLabel: "Based in", markersHeading: "Highlights" },
     scrollLength: 1.5,
     mvp: false,
+    // The bio stays on the Arrival plate, where a recruiter sees it first (owner, 2026-12-10).
     content: ["profile"],
     keyLightClass: "G",
-    describeText: "A small home planet with a thin atmosphere, circled by a few markers that each stand for a fact about Abhinav.",
+    describeText:
+      "A small home planet with a thin blue atmosphere, circled by four slow markers: two for the degrees, one for leadership and one for the violin.",
+    camera: {
+      landscape: { position: [219, 82.8, -107.3], target: [161.1, 40, -181.1], hFov: 70 },
+      portrait: { position: [217.3, 78.8, -115], target: [202.8, 15.2, -177.8], hFov: 62 },
+    },
   },
   {
     id: "education",
@@ -125,26 +132,50 @@ export const scenes: Scene[] = [
     id: "achievements",
     order: 7,
     navLabel: "Achievements",
-    heading: "Achievements and leadership",
-    copy: {},
+    // Leadership stays in the Experience panel; this ring adds its plates (owner, 2026-12-10).
+    heading: "Achievements",
+    copy: {
+      serviceHeading: "Service",
+      competitiveHeading: "Competitive programming",
+      academicHeading: "Academic results",
+      academicNote: "My NPTEL certifications and CGPA are listed under Education.",
+      leadershipHeading: "Leadership",
+      leadershipNote: "My leadership roles are listed under Experience.",
+    },
     scrollLength: 2,
     mvp: false,
-    content: ["achievements", "certifications", "integrations", "leadership"],
+    content: ["achievements", "integrations"],
     keyLightClass: "G",
-    describeText: "A slowly turning observatory ring lined with flat survey plates, one per achievement or leadership role.",
+    describeText:
+      "An observatory ring that turns slowly back and forth. Flat survey plates line it, each marked with a glyph of light: a seal for each academic result, rising bars for LeetCode, a cross in a circle for each service award. A second, raised arc holds one plate for each leadership role.",
+    camera: {
+      landscape: { position: [2088.7, 148.2, -2437.3], target: [2082.6, 35.6, -2585], hFov: 68 },
+      portrait: { position: [2106.5, 118.5, -2473], target: [2139.5, 14.6, -2539.1], hFov: 62 },
+    },
   },
   {
     id: "beyond",
     order: 8,
     navLabel: "Beyond",
     heading: "Beyond technology",
-    copy: {},
+    copy: { pluckLabel: "Pluck a string" },
     scrollLength: 2,
     mvp: false,
     content: ["interests"],
     keyLightClass: "K",
     describeText:
-      "Warm light. Four luminous strings, tuned like a violin's, vibrate across space in front of a curved arc of eighty-eight thin bars of light.",
+      "Warm light. Four luminous strings, tuned like a violin's, G, D, A and E, sway as standing waves in front of a curved arc of eighty-eight thin bars of light, a piano keyboard drawn in light. A warm nebula swells slowly behind them, like a bow.",
+    // The strings side on, with the arc of keys behind them, then closer and centred once the panel has gone.
+    camera: {
+      landscape: { position: [2223.8, 156.5, -3125.9], target: [2647.2, 22.1, -3159.2], hFov: 66 },
+      portrait: { position: [2338.2, 142.7, -3134.6], target: [2558.2, -63, -3011.2], hFov: 60 },
+      waypoints: [
+        {
+          landscape: { position: [2398.2, 98, -3124], target: [2603.2, 10, -3008.3], hFov: 66 },
+          portrait: { position: [2354.2, 130, -3149.8], target: [2596.5, -10, -3000.9], hFov: 60 },
+        },
+      ],
+    },
   },
   {
     id: "contact",
@@ -158,8 +189,9 @@ export const scenes: Scene[] = [
     keyLightClass: "F",
     describeText: "A slim relay station with four dishes, one for each way to get in touch.",
     camera: {
-      landscape: { position: [2010.5, 36.1, -2462.6], target: [2068.4, 10.9, -2584.3], hFov: 66 },
-      portrait: { position: [2059.6, 42.2, -2486], target: [2114.8, -3.9, -2553.5], hFov: 60 },
+      // Moved with the Contact anchor in Phase 7 (by 810, 0, −880): the framing is unchanged.
+      landscape: { position: [2820.5, 36.1, -3342.6], target: [2878.4, 10.9, -3464.3], hFov: 66 },
+      portrait: { position: [2869.6, 42.2, -3366], target: [2924.8, -3.9, -3433.5], hFov: 60 },
     },
   },
 ];

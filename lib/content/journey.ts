@@ -2,10 +2,10 @@ import { scenes } from "@/data";
 import type { Scene } from "@/types/content";
 
 /**
- * The scenes rendered on `/`, in journey order: the MVP set (decision T-07). Stretch scenes join in Phase 7.
- * Shared by the server page, the route map and the journey ScrollTrigger so all three agree.
+ * The scenes rendered on `/`, in journey order: all nine (the MVP set of decision T-07, plus the stretch scenes from
+ * Phase 7). Shared by the server page, the route map and the journey ScrollTrigger so all three agree.
  */
-export const journeyScenes: readonly Scene[] = scenes.filter((s) => s.mvp).sort((a, b) => a.order - b.order);
+export const journeyScenes: readonly Scene[] = [...scenes].sort((a, b) => a.order - b.order);
 
 /** Scenes with camera keyframes, in journey order. */
 export const keyframeScenes: readonly Scene[] = journeyScenes.filter((s) => s.camera);
@@ -29,13 +29,16 @@ export { headingId } from "./ids";
 
 /**
  * Scenes whose 3D region exists. "Describe this scene" (§M.4) appears only for these, so the description never
- * names objects that are not on screen yet. Stretch regions join in Phase 7.
+ * names objects that are not on screen. All nine since Phase 7.
  */
 export const builtRegions: ReadonlySet<Scene["id"]> = new Set<Scene["id"]>([
   "arrival",
+  "origin",
   "education",
   "experience",
   "projects",
   "skills",
+  "achievements",
+  "beyond",
   "contact",
 ]);

@@ -16,10 +16,13 @@ import ArrivalRegion from "./ArrivalRegion";
  */
 const REGION_COMPONENTS: Record<RegionId, ComponentType | LazyExoticComponent<ComponentType>> = {
   arrival: ArrivalRegion,
+  origin: lazy(() => import("./OriginRegion")),
   education: lazy(() => import("./EducationRegion")),
   experience: lazy(() => import("./ExperienceRegion")),
   projects: lazy(() => import("./ProjectsRegion")),
   skills: lazy(() => import("./SkillsRegion")),
+  achievements: lazy(() => import("./AchievementsRegion")),
+  beyond: lazy(() => import("./BeyondRegion")),
   contact: lazy(() => import("./ContactRegion")),
 };
 

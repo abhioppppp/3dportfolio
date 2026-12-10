@@ -18,6 +18,7 @@ import { TickerBridge } from "./engine/TickerBridge";
 import { renderGate } from "./engine/renderGate";
 import { Starfield } from "./environment/Starfield";
 import { isUiTarget } from "./objects/common";
+import { setActiveMarker } from "./objects/markers";
 import { FrameUniforms, Regions } from "./regions/Regions";
 
 function handleContextLoss(event: Event) {
@@ -38,9 +39,11 @@ function handleContextLoss(event: Event) {
   });
 }
 
-/** §G.4: a click on empty space (not on a DOM control or plate, and on no object) releases focus. */
+/** §G.4: a click on empty space (not on a DOM control or plate, and on no object) releases focus and any marker. */
 function onPointerMissed(event: MouseEvent) {
-  if (!isUiTarget(event.target)) releaseFocus();
+  if (isUiTarget(event.target)) return;
+  releaseFocus();
+  setActiveMarker(null);
 }
 
 /**

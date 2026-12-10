@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
-import { BufferGeometry, Color, Euler, Matrix4, Quaternion, Vector3 } from "three";
+import { BufferGeometry, Color, CylinderGeometry, Euler, Matrix4, Quaternion, Vector3 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { colors } from "@/config/tokens";
 import { solidFragmentShader, solidVertexShader, type SolidUniforms } from "@/shaders/bodies";
@@ -22,6 +22,22 @@ const q = new Quaternion();
 const e = new Euler();
 const p = new Vector3();
 const s = new Vector3();
+const Y_AXIS = new Vector3(0, 1, 0);
+
+/** A round strut (a thin cylinder) from one point to another, as a part. */
+export function strutPart(from: Vec3, to: Vec3, radius: number, sides = 6): Part {
+  const a = new Vector3(...from);
+  const b = new Vector3(...to);
+  const dir = b.clone().sub(a);
+  const length = dir.length();
+  const turn = new Euler().setFromQuaternion(new Quaternion().setFromUnitVectors(Y_AXIS, dir.normalize()));
+  const mid = a.add(b).multiplyScalar(0.5);
+  return {
+    geometry: new CylinderGeometry(radius, radius, length, sides),
+    position: [mid.x, mid.y, mid.z],
+    rotation: [turn.x, turn.y, turn.z],
+  };
+}
 
 /**
  * Bakes primitives into one geometry (docs/BLUEPRINT.md §F.2: stations are composed from boxes, cylinders and tori,

@@ -316,17 +316,27 @@ describe("focus pose", () => {
 });
 
 describe("region mounting", () => {
-  it("lists the MVP regions in journey order", () => {
-    expect(REGION_ORDER).toEqual(["arrival", "education", "experience", "projects", "skills", "contact"]);
+  it("lists every region in journey order", () => {
+    expect(REGION_ORDER).toEqual([
+      "arrival",
+      "origin",
+      "education",
+      "experience",
+      "projects",
+      "skills",
+      "achievements",
+      "beyond",
+      "contact",
+    ]);
   });
 
   it("mounts the active region and its neighbours, clamped to the ends", () => {
-    expect(regionsToMount("arrival", { behind: 1, ahead: 1 })).toEqual(["arrival", "education"]);
+    expect(regionsToMount("arrival", { behind: 1, ahead: 1 })).toEqual(["arrival", "origin"]);
     expect(regionsToMount("projects", { behind: 1, ahead: 1 })).toEqual(["experience", "projects", "skills"]);
     expect(regionsToMount("projects", { behind: 0, ahead: 1 })).toEqual(["projects", "skills"]);
-    expect(regionsToMount("contact", { behind: 1, ahead: 1 })).toEqual(["skills", "contact"]);
-    // Scenes without a region (stretch scenes) fall back to the start.
-    expect(regionsToMount("origin", { behind: 0, ahead: 0 })).toEqual(["arrival"]);
+    expect(regionsToMount("contact", { behind: 1, ahead: 1 })).toEqual(["beyond", "contact"]);
+    // An unknown id falls back to the start.
+    expect(regionsToMount("nowhere", { behind: 0, ahead: 0 })).toEqual(["arrival"]);
   });
 
   it("never mounts the Arrival's distant galaxies with the project galaxy, so each tier stays within its point budget", () => {

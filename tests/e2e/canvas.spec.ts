@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { GPU_BUDGETS } from "@/config/budgets";
 import { QUALITY_TIERS, type RenderTier } from "@/config/quality";
+import { keyframeIndex } from "@/lib/content/journey";
 
 /**
  * Phase 2 engine checks (docs/BLUEPRINT.md §Q Phase 2). Headless Chromium renders WebGL with SwiftShader, which the
@@ -98,6 +99,6 @@ test.describe("reduced motion", () => {
     await waitReady(page);
     expect((await snapshot(page)).introBlend).toBe(1);
     await page.evaluate(() => window.scrollTo(0, document.getElementById("education")!.offsetTop));
-    await expect.poll(async () => (await snapshot(page)).progress, { timeout: 10_000 }).toBe(1);
+    await expect.poll(async () => (await snapshot(page)).progress, { timeout: 10_000 }).toBe(keyframeIndex("education"));
   });
 });

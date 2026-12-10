@@ -1,8 +1,9 @@
 import { Euler, Vector3 } from "three";
 import { GALAXY, KEY_LIGHTS, REGION_ANCHORS, type RegionId } from "@/config/world";
-import { education, experience, projects, scenes } from "@/data";
+import { achievements, certifications, education, experience, integrations, leadership, projects, scenes } from "@/data";
 import { armPoint } from "@/lib/procedural/galaxy";
-import { articleId, focusId, type FocusKind } from "@/lib/content/ids";
+import { onSurface } from "@/lib/content/format";
+import { articleId, focusId, type FocusKind, type PlateGroup } from "@/lib/content/ids";
 import type { Experience, Project, Vec3 } from "@/types/content";
 
 /**
@@ -187,3 +188,33 @@ export function buildFocusTargets(): FocusTarget[] {
 
 export const focusTargets: readonly FocusTarget[] = buildFocusTargets();
 export const focusTargetById: ReadonlyMap<string, FocusTarget> = new Map(focusTargets.map((t) => [t.id, t]));
+
+/** One survey plate on the Achievements observatory ring (§B Scene 7). Decorative: its text lives in the DOM. */
+export interface SurveyPlate {
+  id: string;
+  group: PlateGroup;
+  label: string;
+}
+
+const PLATE_GROUP_ORDER: readonly PlateGroup[] = ["academic", "competitive", "service", "leadership"];
+
+/**
+ * The plates, from data, grouped in ring order: academic results (certifications and grades shown on `/`), LeetCode,
+ * service, then the leadership roles (a second arc). Changing the data changes the ring.
+ */
+export function surveyPlates(): SurveyPlate[] {
+  const plates: SurveyPlate[] = [
+    ...onSurface(certifications, "universe").map((c) => ({ id: `certification-${c.id}`, group: "academic" as const, label: c.title })),
+    ...onSurface(education, "universe")
+      .filter((e) => e.grade)
+      .map((e) => ({ id: `grade-${e.id}`, group: "academic" as const, label: `${e.shortName}, ${e.grade}` })),
+    { id: "leetcode", group: "competitive", label: "LeetCode" },
+    // Achievement kinds are plate groups.
+    ...onSurface(achievements, "universe").map((a) => ({ id: `achievement-${a.id}`, group: a.kind, label: a.title })),
+    ...onSurface(leadership, "universe").map((l) => ({ id: `leadership-${l.id}`, group: "leadership" as const, label: l.role })),
+  ];
+  return PLATE_GROUP_ORDER.flatMap((g) => plates.filter((p) => p.group === g));
+}
+
+/** GitHub beacons on the ring: one per featured repository (§H.3; none until the owner picks them). */
+export const githubBeaconCount = (): number => integrations.github.featuredRepos.length;

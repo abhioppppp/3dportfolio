@@ -52,6 +52,7 @@ export function validateContent(c: Content): string[] {
     certifications: c.certifications,
     achievements: c.achievements,
     interests: c.interests,
+    originMarkers: c.originMarkers,
     scenes: c.scenes,
   };
   for (const [name, items] of Object.entries(collections)) {
@@ -108,6 +109,7 @@ export function validateContent(c: Content): string[] {
     ...c.certifications,
     ...c.achievements,
     ...c.interests,
+    ...c.originMarkers,
   ];
   for (const r of sourced) {
     if (r.sources.length === 0) err(`${"id" in r ? r.id : "profile"}: no sources`);
@@ -129,6 +131,14 @@ export function validateContent(c: Content): string[] {
   orders.forEach((o, i) => {
     if (o !== i + 1) err(`scenes: orders must run 1..${orders.length}`);
   });
+
+  // Origin markers lead to scenes that exist, never to their own.
+  const sceneIds = new Set(c.scenes.map((s) => s.id));
+  for (const m of c.originMarkers) {
+    if (!sceneIds.has(m.targetSceneId) || m.targetSceneId === "origin") {
+      err(`originMarkers "${m.id}": target scene "${m.targetSceneId}" is not another scene`);
+    }
+  }
 
   // Integrations (§H).
   const { github, leetcode } = c.integrations;
