@@ -61,7 +61,7 @@ export const satelliteFragmentShader = /* glsl */ `
     vec3 n = normalize(vNormalW);
     vec3 L = uPointLight > 0.5 ? normalize(uLightPos - vWorld + vec3(0.0, 40.0, 0.0)) : uLightDir;
     vec3 V = normalize(cameraPosition - vWorld);
-    float rim = pow(1.0 - max(dot(n, V), 0.0), 2.5);
+    float rim = pow(max(1.0 - max(dot(n, V), 0.0), 0.0), 2.5);
     vec3 lit = vColor * (0.04 + max(dot(n, L), 0.0)) + uRim * rim * 0.35;
     vec3 color = mix(lit, vColor * 1.6, vEmissive);
     gl_FragColor = vec4(color * uFade, 1.0);
@@ -114,7 +114,7 @@ export const solidFragmentShader = /* glsl */ `
     vec3 V = normalize(cameraPosition - vWorld);
     if (dot(n, V) < 0.0) n = -n;
     float ndl = max(dot(n, uLightDir), 0.0);
-    float rim = pow(1.0 - max(dot(n, V), 0.0), 3.0);
+    float rim = pow(max(1.0 - max(dot(n, V), 0.0), 0.0), 3.0);
     vec3 base = uColor * vTint;
     vec3 color = base * (0.05 + ndl * 1.05) + uRim * rim * (0.3 + uHighlight) + uEmissive * vTint;
     color += uRim * uHighlight * 0.06;
@@ -185,7 +185,7 @@ export const coreRingFragmentShader = /* glsl */ `
   varying vec3 vWorld;
   void main() {
     vec3 V = normalize(cameraPosition - vWorld);
-    float rim = pow(1.0 - abs(dot(normalize(vNormalW), V)), 1.5);
+    float rim = pow(max(1.0 - abs(dot(normalize(vNormalW), V)), 0.0), 1.5);
     float crossing = pow(abs(cos(vUv.x * 6.2831853)), 40.0);
     vec3 color = uColor * (0.45 + 0.75 * rim) + uCross * crossing * 2.2;
     gl_FragColor = vec4(color * uFade, 1.0);
@@ -227,7 +227,7 @@ export const beamFragmentShader = /* glsl */ `
     vec3 V = normalize(cameraPosition - vWorld);
     // Soft edges: faces seen edge-on fade out, so the cone reads as a volume of light, not a solid.
     float side = pow(abs(dot(normalize(vNormalW), V)), 1.5);
-    float along = pow(vAlong, 2.2);
+    float along = pow(max(vAlong, 0.0), 2.2);
     gl_FragColor = vec4(uColor * side * along * uIntensity * uFade, 1.0);
     #include <colorspace_fragment>
   }

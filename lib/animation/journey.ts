@@ -76,3 +76,32 @@ export function holdKeyframe(sections: readonly JourneySection[], id: SceneId): 
   }
   return held;
 }
+
+/** Scroll offsets (px) over which the ending plays: `start` < `end`, or null if there is no room. */
+export interface EndingRange {
+  start: number;
+  end: number;
+}
+
+/**
+ * Pure. The ending starts `startAfterViewports` viewport heights past the top of the last section and finishes at
+ * the end of the journey's scroll range.
+ */
+export function endingRange(
+  sections: readonly JourneySection[],
+  scrollEnd: number,
+  viewportHeight: number,
+  startAfterViewports: number,
+): EndingRange | null {
+  const last = sections[sections.length - 1];
+  if (!last) return null;
+  const start = last.top + viewportHeight * startAfterViewports;
+  return start < scrollEnd ? { start, end: scrollEnd } : null;
+}
+
+/** Pure: how far into the ending a scroll offset is, 0 to 1, eased in and out (smoothstep). */
+export function endingAt(range: EndingRange | null, scroll: number): number {
+  if (!range) return 0;
+  const t = Math.min(1, Math.max(0, (scroll - range.start) / (range.end - range.start)));
+  return t * t * (3 - 2 * t);
+}

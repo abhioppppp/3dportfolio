@@ -5,7 +5,8 @@
 
 export const CAMERA = {
   near: 0.5,
-  far: 3000,
+  /** Covers the whole route from the ending's overview (Contact `outro`); every scene pose sees far less. */
+  far: 7000,
   /** Vertical FOV clamp in degrees (§L.4). */
   minVFov: 35,
   maxVFov: 75,
@@ -20,6 +21,17 @@ export const CAMERA = {
   /** Pointer parallax: maximum yaw and pitch in degrees (§G.2) and its damping rate. */
   parallaxMaxDeg: 3,
   parallaxDamping: 2,
+} as const;
+
+/**
+ * The route-reveal ending (Phase 9): over the journey's last stretch of scroll, from this far (in viewport heights)
+ * past the top of the last section to the end, the camera pulls back to the last scene's `outro` pose and the route
+ * through every scene lights up from the first scene to the last.
+ */
+export const ENDING = {
+  startAfterViewports: 0.35,
+  /** Route line and scene nodes (§K.2: `blue-giant` is information structure, `corona` the travelled head). */
+  route: { samplesPerSegment: 48, opacity: 0.55, nodeSize: 9, headSize: 18 },
 } as const;
 
 /** Share of each scene's scroll segment spent dwelling at its keyframe before the flight to the next (§D.4). */
@@ -40,6 +52,19 @@ export const ENGINE = {
   statsIntervalMs: 5000,
   /** Canvas crossfade over the poster (§J.2). */
   revealMs: 600,
+} as const;
+
+/**
+ * High-tier post-processing (§F.6, T-09): Bloom + Vignette + the tone mapping the renderer would otherwise apply, merged
+ * into one effect pass. The threshold is high, so only emissive cores and dense star light bloom; plates and text are
+ * DOM and never pass through it.
+ */
+export const POST_EFFECTS = {
+  /** MSAA samples in the composer's buffers; the canvas itself then needs no antialiasing. */
+  multisampling: 4,
+  bloom: { intensity: 0.7, luminanceThreshold: 0.72, luminanceSmoothing: 0.22, radius: 0.62 },
+  /** Darkens only the outer corners: text plates sit nearer the middle and only gain contrast. */
+  vignette: { offset: 0.32, darkness: 0.55 },
 } as const;
 
 export interface StarShell {

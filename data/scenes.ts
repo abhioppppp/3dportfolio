@@ -183,7 +183,8 @@ export const scenes: Scene[] = [
     navLabel: "Contact",
     heading: "Contact",
     copy: { backToStartLabel: "Back to the start", copyEmailLabel: "Copy email" },
-    scrollLength: 1.2,
+    // One viewport longer than the plate needs: the last stretch is the route-reveal ending (config/world.ts ENDING).
+    scrollLength: 2.2,
     mvp: true,
     content: ["links", "resume"],
     keyLightClass: "F",
@@ -192,6 +193,13 @@ export const scenes: Scene[] = [
       // Moved with the Contact anchor in Phase 7 (by 810, 0, −880): the framing is unchanged.
       landscape: { position: [2820.5, 36.1, -3342.6], target: [2878.4, 10.9, -3464.3], hFov: 66 },
       portrait: { position: [2869.6, 42.2, -3366], target: [2924.8, -3.9, -3433.5], hFov: 60 },
+      // Phase 9 ending. Landscape: a side view from 45° up, the route left to right from Arrival to Contact like the
+      // timeline it is, panned right to clear the route map. Portrait: from high above and beyond Contact, looking
+      // back, so the route runs up the screen, Contact above the footer.
+      outro: {
+        landscape: { position: [3520, 3030, 554], target: [1206, -10, -1416], hFov: 70 },
+        portrait: { position: [3708, 2610, -4353], target: [1854, -10, -2177], hFov: 64 },
+      },
     },
   },
 ];

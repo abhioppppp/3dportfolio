@@ -127,7 +127,7 @@ export const planetFragmentShader = /* glsl */ `
 
     vec3 V = normalize(cameraPosition - vWorld);
     float facing = max(dot(n, V), 0.0);
-    float rim = pow(1.0 - facing, 3.0);
+    float rim = pow(max(1.0 - facing, 0.0), 3.0);
     vec3 color;
     if (uSelfLit > 0.5) {
       color = albedo * (0.5 + 0.5 * facing) * 1.5 + uAtmosphere * rim * 0.6;
@@ -186,7 +186,7 @@ export const atmosphereFragmentShader = /* glsl */ `
     vec3 V = normalize(cameraPosition - vWorld);
     // Back faces: 0 at the shell's silhouette, 1 at the planet's edge.
     float k = clamp(-dot(n, V) / uEdge, 0.0, 1.0);
-    float glow = pow(k, 3.0);
+    float glow = k * k * k;
     float day = uSelfLit > 0.5 ? 1.0 : smoothstep(-0.35, 0.55, dot(n, uLightDir));
     gl_FragColor = vec4(uColor * glow * day * uIntensity * uFade, 1.0);
     #include <tonemapping_fragment>

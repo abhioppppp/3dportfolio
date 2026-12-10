@@ -300,6 +300,11 @@ export interface SceneCamera extends CameraStop {
   /** First scene only: where the opening push-in starts (§G.3). */
   introFrom?: CameraPose;
   /**
+   * Last scene only: the overview the camera pulls back to over the last stretch of scroll, where the route through
+   * every scene lights up (the route-reveal ending, §A "the ending pays off the journey", §F.2).
+   */
+  outro?: CameraStop;
+  /**
    * Further keyframes inside the same scene, visited in order as its section scrolls by (e.g. tracking along the
    * Experience stations). The section's scroll range is split evenly between the main pose and its waypoints.
    */

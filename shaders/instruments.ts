@@ -121,7 +121,7 @@ export const keyBarFragmentShader = /* glsl */ `
   varying float vBlack;
   void main() {
     float wave = 0.75 + 0.25 * sin(uTime * 0.5 - vKey * 14.0);
-    float rise = pow(vHeight, 1.6);
+    float rise = pow(max(vHeight, 0.0), 1.6);
     vec3 base = mix(uWhite, uBlack, vBlack);
     gl_FragColor = vec4(base * rise * wave * uIntensity * uFade, 1.0);
     #include <colorspace_fragment>

@@ -24,6 +24,7 @@ export interface EngineSnapshot {
   buffer: [width: number, height: number];
   progress: number;
   introBlend: number;
+  ending: number;
   settled: boolean;
   camera: [x: number, y: number, z: number];
   /** Mounted regions and their `uFade` (0 while compiling, 1 once faded in). */
@@ -66,6 +67,7 @@ export function RendererStats() {
         buffer: [gl.domElement.width, gl.domElement.height],
         progress: cameraRig.progress,
         introBlend: cameraRig.introBlend,
+        ending: cameraRig.ending,
         settled: cameraRig.settled,
         camera: [camera.position.x, camera.position.y, camera.position.z],
         regions: Object.fromEntries([...regionFades].map(([id, u]) => [id, u.value])),
