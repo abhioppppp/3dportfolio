@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { experience, projects } from "@/data";
 import { formatDay, onSurface, privateWorkNote, statusLabel } from "@/lib/content/format";
-import { builtRegions, headingId, journeyScenes, keyframeIndex, keyframeScenes } from "@/lib/content/journey";
+import { builtRegions, headingId, journeyScenes, keyframeCount, keyframeIndex, keyframeScenes } from "@/lib/content/journey";
 
 describe("content formatting", () => {
   it("formats ISO days the way the site writes dates", () => {
@@ -39,9 +39,15 @@ describe("journey content", () => {
     expect(journeyScenes.map((s) => s.id)).toEqual(["arrival", "education", "experience", "projects", "skills", "contact"]);
   });
 
-  it("indexes keyframe scenes in journey order", () => {
-    keyframeScenes.forEach((s, i) => expect(keyframeIndex(s.id)).toBe(i));
-    expect(keyframeIndex("contact")).toBeNull();
+  it("indexes each scene's first keyframe, counting the waypoints of the scenes before it", () => {
+    let expected = 0;
+    for (const s of keyframeScenes) {
+      expect(keyframeIndex(s.id)).toBe(expected);
+      expected += keyframeCount(s);
+    }
+    expect(keyframeScenes.map((s) => s.id)).toEqual(journeyScenes.map((s) => s.id));
+    expect(keyframeIndex("origin")).toBeNull();
+    expect(keyframeCount(journeyScenes.find((s) => s.id === "projects")!)).toBe(2);
     expect(headingId("education")).toBe("education-heading");
   });
 

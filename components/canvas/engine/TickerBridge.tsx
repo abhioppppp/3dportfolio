@@ -13,6 +13,11 @@ export const engineFrames = { rendered: 0, ticks: 0 };
 
 export const FIRST_FRAME_MARK = "first-3d-frame";
 
+/** Keep drawing for the idle window: for tweens and other changes the camera does not cause. Same clock as `tick`. */
+export function wakeEngine(): void {
+  renderGate.wake(gsap.ticker.time * 1000);
+}
+
 const WAKE_EVENTS = ["pointermove", "pointerdown", "wheel", "keydown", "touchstart", "scroll", "resize"] as const;
 
 /**
@@ -28,7 +33,7 @@ export function TickerBridge() {
 
   useEffect(() => {
     renderGate.reset();
-    const wake = () => renderGate.wake(gsap.ticker.time * 1000);
+    const wake = wakeEngine;
     for (const type of WAKE_EVENTS) window.addEventListener(type, wake, { passive: true });
 
     let lastTick: number | null = null;

@@ -1,6 +1,7 @@
 /**
  * The single source of camera state (docs/BLUEPRINT.md §G.1): a plain mutable object, never React state.
- * Writers: the journey ScrollTrigger (progress), the intro tween (introBlend), the pointer handler (pointer).
+ * Writers: the journey ScrollTrigger (progress), the intro tween (introBlend), the pointer handler (pointer), the
+ * focus controller (focus).
  * One reader moves the camera: `CameraRig` inside `useFrame`.
  */
 export interface CameraRigState {
@@ -14,6 +15,8 @@ export interface CameraRigState {
   snap: boolean;
   /** Set by CameraRig each frame; the render gate stays awake while false. */
   settled: boolean;
+  /** Focus mode (§G.2): the selected object and how far the camera has blended from the rail to its focus pose. */
+  focus: { targetId: string | null; blend: number };
 }
 
 export const cameraRig: CameraRigState = {
@@ -22,4 +25,5 @@ export const cameraRig: CameraRigState = {
   pointer: { x: 0, y: 0 },
   snap: false,
   settled: false,
+  focus: { targetId: null, blend: 0 },
 };

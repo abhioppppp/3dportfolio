@@ -14,6 +14,8 @@ import {
 
 const pose = (): PoseSample => ({ position: new Vector3(), target: new Vector3(), hFov: 0 });
 const onPath = scenes.filter((s) => s.camera).sort((a, b) => a.order - b.order);
+/** Every stop on the path: each scene's main pose, then its waypoints. */
+const stops = onPath.flatMap((s) => [s.camera!, ...(s.camera!.waypoints ?? [])]);
 
 describe("scene camera data", () => {
   it("has the Arrival keyframe first, with an intro pose, and at least two keyframes", () => {
@@ -23,8 +25,8 @@ describe("scene camera data", () => {
   });
 
   it("keeps every camera inside the far plane of its target", () => {
-    for (const s of onPath) {
-      for (const p of [s.camera!.landscape, s.camera!.portrait]) {
+    for (const stop of stops) {
+      for (const p of [stop.landscape, stop.portrait]) {
         const d = new Vector3(...p.position).distanceTo(new Vector3(...p.target));
         expect(d).toBeGreaterThan(CAMERA.near);
         expect(d).toBeLessThan(CAMERA.far);
@@ -36,12 +38,13 @@ describe("scene camera data", () => {
 describe("camera path", () => {
   const path = buildCameraPath(scenes);
 
-  it("passes exactly through each keyframe at integer progress", () => {
-    onPath.forEach((scene, k) => {
+  it("passes exactly through each keyframe and waypoint at integer progress", () => {
+    expect(stops.length).toBeGreaterThan(onPath.length);
+    stops.forEach((stop, k) => {
       const out = samplePose(path, k, 16 / 9, pose());
-      expect(out.position.toArray()).toEqual(scene.camera!.landscape.position.map((v) => expect.closeTo(v, 6)));
-      expect(out.target.toArray()).toEqual(scene.camera!.landscape.target.map((v) => expect.closeTo(v, 6)));
-      expect(out.hFov).toBeCloseTo(scene.camera!.landscape.hFov, 6);
+      expect(out.position.toArray()).toEqual(stop.landscape.position.map((v) => expect.closeTo(v, 6)));
+      expect(out.target.toArray()).toEqual(stop.landscape.target.map((v) => expect.closeTo(v, 6)));
+      expect(out.hFov).toBeCloseTo(stop.landscape.hFov, 6);
     });
   });
 
@@ -55,8 +58,8 @@ describe("camera path", () => {
   });
 
   it("clamps progress to the path", () => {
-    const end = samplePose(path, onPath.length - 1, 1.6, pose());
-    const beyond = samplePose(path, onPath.length + 3, 1.6, pose());
+    const end = samplePose(path, stops.length - 1, 1.6, pose());
+    const beyond = samplePose(path, stops.length + 3, 1.6, pose());
     expect(beyond.position.distanceTo(end.position)).toBeLessThan(1e-9);
     expect(samplePose(path, -2, 1.6, pose()).position.distanceTo(samplePose(path, 0, 1.6, pose()).position)).toBe(0);
   });
@@ -133,6 +136,24 @@ describe("journey segments (§D.4)", () => {
     expect(progressAt(segs, 4000, linear)).toBe(2);
     expect(progressAt(segs, 9000, linear)).toBe(2);
     expect(progressAt(segs, 1125, (t) => t * t)).toBeCloseTo(0.25, 12);
+  });
+
+  it("splits a scene with waypoints evenly, one dwell and flight per keyframe", () => {
+    const withWaypoint: JourneySection[] = [
+      { id: "arrival", top: 0, keyframe: 0 },
+      { id: "experience", top: 1000, keyframe: 1, keyframes: 2 },
+      { id: "projects", top: 3000, keyframe: 3 },
+    ];
+    const s = buildJourneySegments(withWaypoint, 4000, 0.5);
+    expect(s.map((x) => [x.sceneId, x.keyframe, x.start, x.flightStart, x.end])).toEqual([
+      ["arrival", 0, 0, 500, 1000],
+      ["experience", 1, 1000, 1500, 2000],
+      ["experience", 2, 2000, 2500, 3000],
+      ["projects", 3, 3000, 4000, 4000],
+    ]);
+    expect(progressAt(s, 1999, linear)).toBeCloseTo(1.998, 6);
+    expect(progressAt(s, 2200, linear)).toBe(2);
+    expect(progressAt(s, 3000, linear)).toBe(3);
   });
 
   it("returns 0 when nothing has keyframes", () => {

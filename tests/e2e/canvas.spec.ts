@@ -46,9 +46,11 @@ test("the engine draws its first frame within budget, behind the document", asyn
 
   const s = await snapshot(page);
   const tier = s.tier as RenderTier;
-  expect(s.points).toBe(QUALITY_TIERS[tier].starfieldPoints);
+  // The starfield, plus the Arrival region once it has compiled and faded in.
+  expect(s.points).toBeGreaterThanOrEqual(QUALITY_TIERS[tier].starfieldPoints);
+  expect(s.points).toBeLessThanOrEqual(GPU_BUDGETS[tier].points);
   expect(s.calls).toBeLessThanOrEqual(GPU_BUDGETS[tier].drawCalls);
-  expect(s.programs).toBe(1);
+  expect(s.triangles).toBeLessThanOrEqual(GPU_BUDGETS[tier].triangles);
   expect(s.dpr).toBeLessThanOrEqual(QUALITY_TIERS[tier].dpr[1]);
 });
 
@@ -58,7 +60,8 @@ test("scroll drives the camera to the next keyframe", async ({ page }) => {
   expect((await snapshot(page)).progress).toBe(0);
   await page.evaluate(() => window.scrollTo(0, document.getElementById("education")!.offsetTop));
   await expect.poll(async () => (await snapshot(page)).progress, { timeout: 10_000 }).toBeGreaterThan(0.99);
-  await expect.poll(async () => (await snapshot(page)).settled, { timeout: 10_000 }).toBe(true);
+  // SwiftShader draws a few frames per second, so the damped camera needs longer to settle than on a GPU.
+  await expect.poll(async () => (await snapshot(page)).settled, { timeout: 25_000 }).toBe(true);
 });
 
 test("a lost context offers Restore 3D, which brings the canvas back", async ({ page }) => {

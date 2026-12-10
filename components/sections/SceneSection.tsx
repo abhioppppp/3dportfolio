@@ -5,10 +5,13 @@ import type { Scene } from "@/types/content";
 /** Left gutter that keeps text clear of the desktop route map; plates sit opposite the scene's hero object (§K.4). */
 export const SECTION_GUTTER = "px-4 sm:px-6 lg:pl-60 lg:pr-10";
 
-/** Annotation plate (§K.6): solid void scrim at 82 %, square corners, a 1 px edge on the side facing its object. */
+/**
+ * Annotation plate (§K.6): solid void scrim at 82 %, square corners, a 1 px edge on the side facing its object.
+ * `data-ui`: presses on a plate belong to the page, never to an object in the 3D view behind it (§F.4).
+ */
 export function Plate({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={`max-w-[42rem] border-r border-blue-giant bg-void/82 px-5 py-7 sm:px-8 ${className ?? ""}`}>
+    <div data-ui className={`max-w-[42rem] border-r border-blue-giant bg-void/82 px-5 py-7 sm:px-8 ${className ?? ""}`}>
       {children}
     </div>
   );

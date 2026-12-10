@@ -1,6 +1,6 @@
 import { CatmullRomCurve3, MathUtils, Vector3 } from "three";
 import { CAMERA } from "@/config/world";
-import type { CameraPose, Scene } from "@/types/content";
+import type { CameraPose, CameraStop, Scene } from "@/types/content";
 
 /**
  * Camera path through scene keyframes (docs/BLUEPRINT.md §G.2, §L.4). Pure apart from three's maths classes;
@@ -37,16 +37,19 @@ function orientationPath(poses: CameraPose[]): OrientationPath {
   };
 }
 
-/** Scenes with camera keyframes, in journey order, become the path. Throws if there are none. */
+/**
+ * Scenes with camera keyframes, in journey order, become the path: each scene's main pose, then its waypoints.
+ * Throws if there are none.
+ */
 export function buildCameraPath(scenes: readonly Scene[]): CameraPath {
   const onPath = [...scenes].filter((s) => s.camera).sort((a, b) => a.order - b.order);
   if (onPath.length === 0) throw new Error("No scene has camera keyframes");
-  const cams = onPath.map((s) => s.camera!);
+  const stops: CameraStop[] = onPath.flatMap((s) => [s.camera!, ...(s.camera!.waypoints ?? [])]);
   return {
-    keyframes: onPath.length,
-    landscape: orientationPath(cams.map((c) => c.landscape)),
-    portrait: orientationPath(cams.map((c) => c.portrait)),
-    intro: cams[0]!.introFrom,
+    keyframes: stops.length,
+    landscape: orientationPath(stops.map((c) => c.landscape)),
+    portrait: orientationPath(stops.map((c) => c.portrait)),
+    intro: onPath[0]!.camera!.introFrom,
   };
 }
 

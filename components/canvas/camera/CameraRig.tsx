@@ -6,9 +6,12 @@ import { MathUtils, PerspectiveCamera, Vector3 } from "three";
 import { CAMERA } from "@/config/world";
 import { cameraRig } from "@/lib/animation/cameraRig";
 import { keyframeScenes } from "@/lib/content/journey";
+import { focusTargetById } from "@/lib/world/layout";
+import { focusPose } from "./focus";
 import { blendFromPose, buildCameraPath, samplePose, verticalFov, type PoseSample } from "./path";
 
 const goal: PoseSample = { position: new Vector3(), target: new Vector3(), hFov: 60 };
+const focusGoal: PoseSample = { position: new Vector3(), target: new Vector3(), hFov: 60 };
 const lookTarget = new Vector3();
 const PARALLAX_MAX = MathUtils.degToRad(CAMERA.parallaxMaxDeg);
 const FOV_EPSILON = 0.01;
@@ -24,7 +27,8 @@ function dampVector(current: Vector3, to: Vector3, lambda: number, dt: number): 
 
 /**
  * The only code that moves the camera (docs/BLUEPRINT.md §G.1–G.2). Each frame: rail pose from `cameraRig.progress`
- * → blended with the intro pose → pointer parallax → damped by delta, so control can change hands without a jump.
+ * → blended with the intro pose → blended with the focused object's pose → pointer parallax (off while focused) →
+ * damped by delta, so control can change hands without a jump.
  * Under reduced motion (`cameraRig.snap`) it cuts straight to the goal.
  */
 export function CameraRig({ parallax }: { parallax: boolean }) {
@@ -53,9 +57,19 @@ export function CameraRig({ parallax }: { parallax: boolean }) {
 
     samplePose(path, cameraRig.progress, aspect, goal);
     if (path.intro && cameraRig.introBlend < 1) blendFromPose(goal, path.intro, cameraRig.introBlend);
+    const { targetId, blend } = cameraRig.focus;
+    const focusTarget = targetId && blend > 0 ? focusTargetById.get(targetId) : undefined;
+    if (focusTarget) {
+      focusPose(focusTarget, aspect, focusGoal);
+      goal.position.lerp(focusGoal.position, blend);
+      goal.target.lerp(focusGoal.target, blend);
+      goal.hFov = MathUtils.lerp(goal.hFov, focusGoal.hFov, blend);
+    }
     const goalFov = verticalFov(goal.hFov, aspect);
-    const goalYaw = -cameraRig.pointer.x * PARALLAX_MAX;
-    const goalPitch = cameraRig.pointer.y * PARALLAX_MAX;
+    // §G.4: parallax is disabled while focused.
+    const parallaxShare = focusTarget ? 1 - blend : 1;
+    const goalYaw = -cameraRig.pointer.x * PARALLAX_MAX * parallaxShare;
+    const goalPitch = cameraRig.pointer.y * PARALLAX_MAX * parallaxShare;
 
     if (!rig.initialised || cameraRig.snap) {
       rig.initialised = true;

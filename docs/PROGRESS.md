@@ -8,7 +8,8 @@ Phase plan: `docs/BLUEPRINT.md` §Q. Approved decisions: `CLAUDE.md`.
 | 1. Scaffold and data layer | **Done 2026-12-09** |
 | 2. 3D foundation spike | **Done in the lab 2026-12-09.** Real-device frame rates still to measure (your phone and laptop) |
 | 3. Quick View, semantic DOM, a11y, SEO | **Done 2026-12-09.** Screen-reader (NVDA) pass and one budget decision still need you |
-| 4 to 10 | Not started |
+| 4. MVP scenes | **Done 2026-12-10.** Your visual review and real-device frame rates still needed |
+| 5 to 10 | Not started |
 
 ---
 
@@ -217,3 +218,62 @@ Two changes brought `/` under budget. First, a client island imported `headingId
 
 - Two old preview servers from earlier in this session may still be listening on ports 3000 and 3100 (`next start`, process ids 15924 and 6072). I wasn't allowed to stop them. Close them with `Stop-Process -Id 15924,6072`, or restart the computer. `npm run start` needs port 3000 free.
 - The Vitest "reading 'config'" failure came back during this phase: three failed runs in a row, then it passed without any change. The workaround is unchanged.
+
+---
+
+## Phase 4: MVP scenes (done 2026-12-10)
+
+### What exists now
+
+| Area | Files |
+|---|---|
+| Regions (one lazy chunk each, Arrival in the engine chunk) | `components/canvas/regions/` (`Region` compiles with `compileAsync`, then fades in through one shared `uFade`) |
+| Arrival | Core rings with crossing glows, two distant galaxies, a nebula wash (live FBM on High, baked once to a texture on Medium/Low) |
+| Education | NIT Trichy as a ringed planet; IIT Madras as a lattice world with diploma moons, a dashed BSc orbit and certification satellites |
+| Experience | Four stations on a route, oldest first: observation station (Assure), 112-module lattice with 4 lit core modules (Sciera), agent hub with data streams (Genworx), pulsing beacon (Qualcomm, no detail beyond the role) |
+| Project Galaxy | A spiral galaxy, one planet per project on its arms (most recent nearest the core), each shaped by its `visual` data; all satellites in one instanced draw call |
+| Skills (lite) | One constellation per category; star size = number of records that list the skill; links = skills used together |
+| Contact | Relay mast with four dishes; links marked `data-relay` send a pulse |
+| Shared objects and shaders | `components/canvas/objects/`, `shaders/` (planet, atmosphere, rings, points, satellites, solids, lines, nebula, noise) |
+| Pure generators (tested) | `lib/procedural/galaxy.ts`, `orbits.ts`, `constellations.ts`, `structures.ts`; positions in `lib/world/layout.ts`, mounting in `lib/world/regions.ts` |
+| Focus mode | `stores/focus.ts`, `components/canvas/camera/FocusController.tsx` + `focus.ts`, `components/ui/FocusButton.tsx`, `FocusLayer.tsx` (leader line, brackets, hover label, Previous / Next / Back bar) |
+| Camera | Scenes can have waypoints (`SceneCamera.waypoints`): Experience and Projects have two stops each; the scroll range splits evenly between them |
+
+### Exit criteria (§Q Phase 4)
+
+| Check | Result |
+|---|---|
+| Full scroll journey through the six MVP scenes | ✔ Screenshots of every keyframe, landscape (1440×900) and portrait (390×844), checked by eye |
+| Focus on every object | ✔ e2e: each of the 12 Focus buttons (2 education, 4 experience, 6 projects) frames its object by keyboard and Esc releases it; Previous / Next / Back tested |
+| Per-region GPU budgets | ✔ e2e on every region; measured on a real GPU (Medium tier): at most 44 draw calls, 124,700 points, 77,500 triangles (budgets 80 / 130,000 / 300,000) |
+| Generator unit tests | ✔ `tests/unit/world.test.ts` (25 tests), plus waypoint journey tests |
+| Bundle sizes (gzip level 9) | ✔ route `/` initial 183.6 KB (≤ 185), engine chunks about 273 KB (≤ 300), region chunks 2.5 to 8.1 KB (≤ 40) |
+| `npm run check`, `npm run test:e2e` | ✔ 109 unit tests; 59 e2e passed, 3 skipped (as before) |
+
+### Differences from the blueprint
+
+- **No three.js lights.** Every material is a custom shader that reads its region's key-light direction (galaxy planets are lit from the core). Cheaper, and the "spectral survey" look stays consistent.
+- **Level of detail by tier, not drei `<Detailed>`.** Planets use one shared sphere per tier (96×64 / 64×40 / 40×24) and drop a noise octave per step.
+- **Camera keyframes come from a framing solver**, not hand-placed poses: each pose keeps a chosen view direction and is solved so the region's objects fill the space right of the plate (landscape) or the upper screen (portrait).
+- **Galaxy point counts lowered** to 190k / 94k / 37k (from 200k / 100k / 40k) so starfield + galaxy + glows fit each tier's point budget. Colour exposure scales with the count, so all tiers look alike.
+- **Focus buttons sit in each record's article** (top right, "Focus on …"), rather than in a separate object list.
+- **The Arrival nebula is baked once on Medium and Low** instead of drawn live.
+
+### Fixed along the way
+
+- **R3F 9.8 copies uniforms passed as a prop**, which silently cut the shared `uFade` / `uTime` / highlight references (objects drew black). Uniforms now go in as constructor args (`args={[{ uniforms }]}`); a comment in `shaders/shared.ts` says why.
+- A `useFrame` with positive priority turns off R3F's own render; the focus overlay runs at the default priority.
+- The focus bar's Previous / Next had a stray space in their accessible names ("Next : …"); they now use `aria-label`s that start with the visible word.
+
+### Still needed from you
+
+1. **Look through the journey** (`npm run build && npm run start`) and tell me what to change in the scenes: compositions, colours, how literal each project's planet should be.
+2. Real-device frame rates (from Phase 2), now with the full scenes.
+3. The NVDA pass (from Phase 3), now including the Focus buttons and the focus bar.
+4. The `/quick` budget decision (from Phase 3) is still open.
+
+### Notes
+
+- Debug handle (`?debug=1`): `window.__portfolioEngine.snapshot()` now also reports mounted regions with their fade and the focus state, and `.scene` exposes the scene graph.
+- Headless e2e runs on SwiftShader at a few frames per second, so camera-settle waits are long; budgets there count work, not speed.
+
